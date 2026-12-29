@@ -31,6 +31,9 @@ import {
   Heart,
   RotateCcw,
 } from 'lucide-react'
+import brandMark from '../brand/logo.svg?inline'
+import wordmarkDark from '../brand/wordmark.svg?inline'
+import wordmarkLight from '../brand/wordmark-light.svg?inline'
 import WinterHavenMap from './map/Map'
 import Contact from './Contact'
 import { providers } from './providers'
@@ -364,18 +367,19 @@ export default function App() {
         }`}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          {/* Brand */}
-          <div className="flex items-center gap-2 shrink-0">
-            <div
-              className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm shadow-sm ${
-                darkMode ? 'bg-cyan-400 text-slate-950' : 'bg-sky-500 text-white'
-              }`}
-            >
-              PL
+          {/* Brand — official vector assets; inlined for the portable demo. */}
+          <div className="flex items-center gap-2 shrink-0" data-testid="pitlinks-brand">
+            <div className="w-9 h-9 shrink-0 rounded-xl bg-[#101112] flex items-center justify-center border border-white/10">
+              <img src={brandMark} alt="" aria-hidden="true" className="w-7 h-7" data-testid="brand-mark" />
             </div>
             <div className="leading-tight">
-              <div className="font-bold tracking-tight text-sm sm:text-base flex items-center gap-2">
-                <span>PitLinks</span>
+              <div className="flex items-center gap-2">
+                <img
+                  src={darkMode ? wordmarkLight : wordmarkDark}
+                  alt="PitLinks by Norvak"
+                  className="block w-[96px] sm:w-[104px] h-auto shrink-0"
+                  data-testid="brand-wordmark"
+                />
                 <span
                   className={`hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wide border ${
                     darkMode
@@ -386,11 +390,8 @@ export default function App() {
                   <Sparkles className="w-2.5 h-2.5" /> {t.brandSub}
                 </span>
               </div>
-              <p className={`text-[11px] ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-                <span className="lg:hidden">
-                  {t.brandSub} · by Norvak
-                </span>
-                <span className="hidden lg:inline">by Norvak</span>
+              <p className={`lg:hidden text-[10px] whitespace-nowrap ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+                {t.brandSub}
               </p>
             </div>
           </div>
@@ -1678,3 +1679,4 @@ export default function App() {
     </div>
   )
 }
+

@@ -322,9 +322,9 @@ test('v0.4 default distance, fictional cards and coverage', async ({ page }) => 
   expect(distances).toEqual([...distances].sort((a,b) => a-b))
   for (const item of await cards.all()) await expect(item).toContainText('Demo · Ficticio')
   await expect(carlos(page)).toContainText('Atiende 33880 · 33881 · 33884')
-  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', 'https://pitlinks-by-norvak.pages.dev/og-cover.jpg')
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', 'https://pitlinks-by-norvak.pages.dev/og-cover.png')
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow')
-  const size = await page.evaluate(async () => { const img = new Image(); img.src = '/og-cover.jpg'; await img.decode(); return [img.naturalWidth,img.naturalHeight] })
+  const size = await page.evaluate(async () => { const img = new Image(); img.src = '/og-cover.png'; await img.decode(); return [img.naturalWidth,img.naturalHeight] })
   expect(size).toEqual([1200,630])
 })
 
@@ -399,4 +399,26 @@ test('v0.5 ZIP search covers other states; unknown ZIP offers GPS/pin', async ({
   await expect(page.getByText(/No encontramos el ZIP 99999/)).toBeVisible()
   await zip.fill('33880')
   await expect(page.getByRole('article')).toHaveCount(4)
+})
+
+
+test('official PitLinks brand stays visible across themes and languages', async ({ page }) => {
+  const header = page.locator('header')
+  const mark = page.getByTestId('brand-mark')
+  const wordmark = page.getByTestId('brand-wordmark')
+  await expect(mark).toBeVisible()
+  await expect(wordmark).toHaveAttribute('alt', 'PitLinks by Norvak')
+  await expect(wordmark).toBeVisible()
+  const lightSrc = await wordmark.getAttribute('src')
+  await expect(header.getByText(/Demo · Datos ficticios/i).first()).toBeAttached()
+  await page.getByTestId('theme-toggle').click()
+  await expect(wordmark).not.toHaveAttribute('src', lightSrc)
+  await expect(mark).toBeVisible()
+  await page.getByTestId('language-toggle').click()
+  await expect(header.getByText(/Demo · Fictional data/i).first()).toBeAttached()
+  await expect(wordmark).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  for (const img of [mark, wordmark]) {
+    expect(await img.evaluate(el => el.complete && el.naturalWidth > 0)).toBe(true)
+  }
 })
