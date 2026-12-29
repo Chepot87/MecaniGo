@@ -133,7 +133,7 @@ export default function WinterHavenMap({
   }, [])
 
   useEffect(() => {
-    if (!map || online) return
+    if (!map || status !== 'local') return
     const group = L.layerGroup().addTo(map)
     const paint = (color, weight) => ({ color, weight, interactive: false, smoothFactor: 0.6 })
     L.polygon(geography.water, {
@@ -145,7 +145,7 @@ export default function WinterHavenMap({
     L.polyline(geography.main, paint(darkMode ? '#495e71' : '#cad2da', 4.6)).addTo(group)
     L.polyline(geography.main, paint(darkMode ? '#354c60' : '#fffdf7', 2.8)).addTo(group)
     return () => group.remove()
-  }, [map, darkMode, online])
+  }, [map, darkMode, status])
 
   useEffect(() => {
     if (!map) return
@@ -245,7 +245,7 @@ export default function WinterHavenMap({
       />
       {map && (
         <>
-          {!online &&
+          {status === 'local' &&
             labels.map(
               ([label, lat, lng, min, kind]) =>
                 zoom >= min && (
@@ -375,7 +375,7 @@ export default function WinterHavenMap({
             </a>
           </>
         ) : (
-          'Leaflet · U.S. Census TIGER/Line 2024'
+          status === 'local' ? 'Leaflet · U.S. Census TIGER/Line 2024' : es ? 'Cargando mapa' : 'Loading map'
         )}
       </div>
     </div>

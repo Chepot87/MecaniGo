@@ -1,10 +1,10 @@
 # PitLinks by Norvak
 
-**Norvak Labs · Prototipo 0.3.1 · Winter Haven, Florida**
+**Norvak Labs · Prototipo 0.4.0 · Winter Haven, Florida**
 
 [GitHub público](https://github.com/Chepot87/PitLinks) · [Cloudflare Pages](https://pitlinks-by-norvak.pages.dev) · [Versión original de Kira](https://github.com/Chepot87/PitLinks/tree/6485daec128ee42f29056226ab87abd03d040ea6)
 
-Aplicación bilingüe de demostración. Los perfiles, pines de proveedores, credenciales, precios, horarios y contactos son ficticios. No se realiza ninguna llamada, no se despacha asistencia y no se procesa dinero. Los cambios viven en la pestaña actual y se pierden al recargar. Usa datos ficticios.
+Aplicación bilingüe de demostración. Los perfiles, pines de proveedores, credenciales, precios, horarios y contactos son ficticios. No se realiza ninguna llamada, no se despacha asistencia y no se procesa dinero. Los cambios, favoritos, idioma y tema se guardan localmente en este navegador; Reiniciar demo restaura los datos de ejemplo. No hay sincronización entre dispositivos. Usa datos ficticios.
 
 ## Mapa de Winter Haven
 
@@ -17,9 +17,9 @@ La vista de calles usa [OpenFreeMap](https://openfreemap.org/) con datos de [Ope
 
 ## Recorridos
 
-**Ayuda ahora** muestra mecánicos disponibles, ordenados por distancia en línea recta. Usa **Ubicarme** para solicitar permiso o selecciona un ZIP. Prueba **Llamar** o **Mensaje** y revisa la simulación desde el portal. Los contactos no reservan turnos. Uno de los perfiles móviles permite consultas fuera de horario.
+**Ayuda ahora** muestra mecánicos disponibles, ordenados por distancia en línea recta. Usa **Ubicarme** para solicitar permiso o selecciona un ZIP. Prueba **Llamar** o **Mensaje** y revisa la simulación desde el portal. WhatsApp genera únicamente una vista previa local de un mensaje. Los contactos no reservan turnos. Uno de los perfiles móviles permite consultas fuera de horario.
 
-**Planificar cita** abre el directorio. Selecciona un servicio, entra por una tarjeta o un pin y solicita una hora. En el portal, acepta o rechaza la solicitud. Vuelve a **Explorar** para ver el estado. Al rechazar, se libera el intervalo salvo otros bloqueos. El portal también permite bloquear horas y pausar al proveedor por el resto de hoy.
+**Planificar cita** abre el directorio. Selecciona un servicio, entra por una tarjeta o un pin y solicita una hora. El estimador usa el precio base ficticio, separa piezas y mano de obra y ajusta el rango según el tipo de vehículo; no es una cotización. En el portal, acepta o rechaza la solicitud. Vuelve a **Explorar** para ver el estado. Al rechazar, se libera el intervalo salvo otros bloqueos. El portal también permite bloquear horas y pausar al proveedor por el resto de hoy.
 
 ## Ejecutar y probar
 
@@ -30,7 +30,7 @@ npm ci
 npm run dev
 ```
 
-Para generar la demo portátil, ejecuta `npm run demo` y abre `dist/Norvak-Auto-v0.3.1.html` en el navegador. El archivo incluye la app y el mapa local. El detalle de calles en línea requiere Internet y WebGL 2. Si el navegador restringe la ubicación al abrir el archivo, usa **Marcar punto** o un ZIP. En la web prueba el GPS desde HTTPS o localhost.
+Para generar la demo portátil, ejecuta `npm run demo` y abre `dist/Norvak-Auto-v0.4.0.html` en el navegador. El archivo incluye la app y el mapa local. El detalle de calles en línea requiere Internet y WebGL 2. Si el navegador restringe la ubicación al abrir el archivo, usa **Marcar punto** o un ZIP. En la web prueba el GPS desde HTTPS o localhost.
 
 Para reproducir las pruebas de interfaz
 
@@ -39,7 +39,7 @@ npx playwright install chromium
 npm test
 ```
 
-Playwright compila con Vite y prueba Chromium en dos tamaños de pantalla. Puedes definir `CHROMIUM_PATH` para usar un ejecutable local. El proyecto transpila TSX sin ejecutar una validación de tipos. Las pruebas de interfaz interceptan el servicio externo para que la suite sea reproducible. Para comprobar la integración en vivo, abre la demo con Internet y confirma los créditos de OpenFreeMap. Acércate hasta leer un nombre de calle. Cambia de tema y marca un punto. Al desconectar la red, verifica el crédito del Censo. Al reconectar, comprueba que vuelve la cartografía en línea y se conserva la selección.
+Playwright compila con Vite y prueba Chromium en dos tamaños de pantalla. Puedes definir `CHROMIUM_PATH` para usar un ejecutable local. El comando npm test ejecuta TypeScript (tsc --noEmit) antes de Playwright; los módulos JS existentes no tienen checkJs habilitado. Las pruebas de interfaz interceptan el servicio externo para que la suite sea reproducible. Para comprobar la integración en vivo, abre la demo con Internet y confirma los créditos de OpenFreeMap. Acércate hasta leer un nombre de calle. Cambia de tema y marca un punto. Al desconectar la red, verifica el crédito del Censo. Al reconectar, comprueba que vuelve la cartografía en línea y se conserva la selección.
 
 ## Cómo funciona
 

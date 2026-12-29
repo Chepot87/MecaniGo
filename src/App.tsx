@@ -28,10 +28,14 @@ import {
   Zap,
   MessageSquare,
   LocateFixed,
+  Heart,
+  RotateCcw,
 } from 'lucide-react'
 import WinterHavenMap from './map/Map'
 import Contact from './Contact'
-import { providers, sampleAppointments } from './providers'
+import { providers } from './providers'
+import { loadDemo, saveDemo, seedDemo, type Language, type Appointment, type DemoMessage } from './demoState'
+import { estimatePrice, type VehicleClass } from './estimate'
 import { TRANSLATIONS } from './translations'
 import { CENTER, inArea, miles, zips } from './location'
 import {
@@ -48,29 +52,28 @@ import {
 } from './schedule'
 
 export default function App() {
-  const [lang, setLang] = useState('es')
+  const [initial] = useState(() => loadDemo(localClock().today))
+  const [lang, setLang] = useState<Language>(initial.lang)
   const es = lang === 'es'
   const t = TRANSLATIONS[lang]
-  const [darkMode, setDarkMode] = useState(false)
+  const [darkMode, setDarkMode] = useState(initial.darkMode)
   const [activeView, setActiveView] = useState('customer')
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [urgent, setUrgent] = useState(false)
   const [clock, setClock] = useState(() => localClock())
   const DATES = useMemo(() => calendar(clock.today, lang), [clock.today, lang])
   const [mechanics, setMechanics] = useState(() =>
-    providers.map((m) => ({ ...m, pauseDate: m.id === 'm5' ? clock.today : null })),
+    providers.map(m => ({ ...m, pauseDate: initial.pauses[m.id] ?? null })),
   )
-  const [appointments, setAppointments] = useState(() => sampleAppointments(clock.today))
-  const [manual, setManual] = useState(() => Object.fromEntries([
-    ['m1', '11:00 AM'],
-    ['m2', '09:30 AM'],
-    ['m3', '08:00 AM'],
-    ['m4', '08:00 AM'], ['m4', '09:30 AM'],
-    ['m5', '09:30 AM'], ['m5', '11:00 AM'],
-  ].map(([id, slot]) => [manualKey(id, DATES[1].id, slot), true])))
+  const [appointments, setAppointments] = useState<Appointment[]>(initial.appointments)
+  const [manual, setManual] = useState<Record<string,boolean>>(initial.manual)
+  const [favorites, setFavorites] = useState<string[]>(initial.favorites)
+  const [favoritesOnly, setFavoritesOnly] = useState(false)
+  const [storageAvailable, setStorageAvailable] = useState(true)
+  const [vehicleClass, setVehicleClass] = useState<VehicleClass>('compact')
   const state = { appointments, manual, clock }
   const [zipFilter, setZipFilter] = useState('')
-  const [position, setPosition] = useState(null)
+  const [position, setPosition] = useState<[number, number] | null>(null)
   const [gpsState, setGpsState] = useState('')
   const gpsRequest = useRef(0)
   const [serviceFilter, setServiceFilter] = useState('all')
@@ -87,18 +90,38 @@ export default function App() {
   const [bookingServiceId, setBookingServiceId] = useState('diagnostics')
   const [vehicleInput, setVehicleInput] = useState('')
   const [notesInput, setNotesInput] = useState('')
-  const [receipt, setReceipt] = useState(null)
+  const [receipt, setReceipt] = useState<Appointment | null>(null)
   const [activeMechanicId, setActiveMechanicId] = useState('m1')
   const [selectedDay, setScheduleDate] = useState(clock.today)
   const scheduleDate = DATES.some((day) => day.id === selectedDay) ? selectedDay : clock.today
-  const [contact, setContact] = useState(null)
-  const [inbox, setInbox] = useState([])
-  const extraCount = [chipAvailToday, chipAse, chipHighRating, chipNear].filter(Boolean).length
+  const [contact, setContact] = useState<{id: string; channel: string} | null>(null)
+  const [inbox, setInbox] = useState<DemoMessage[]>(initial.inbox)
+  const extraCount = [chipAvailToday, chipAse, chipHighRating, chipNear, favoritesOnly].filter(Boolean).length
   const origin = position || zips[zipFilter] || null
   const busyLabels = es
     ? { booked: 'Reservado', manual: 'Bloqueado', paused: 'En pausa', past: 'Pasó', tooLate: 'No cabe' }
     : { booked: 'Booked', manual: 'Blocked', paused: 'Paused', past: 'Past', tooLate: 'Too late' }
 
+  useEffect(() => {
+    setStorageAvailable(saveDemo({
+      version: 1, lang, darkMode, appointments, manual, favorites, inbox,
+      pauses: Object.fromEntries(mechanics.map(m => [m.id, m.pauseDate])),
+    }))
+  }, [lang, darkMode, appointments, manual, favorites, inbox, mechanics])
+  function toggleFavorite(id: string) {
+    setFavorites(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
+  }
+  function resetDemo() {
+    if (!window.confirm(es ? '¿Reiniciar citas, favoritos y preferencias de esta demo?' : 'Reset this demo’s appointments, favorites and preferences?')) return
+    const now = localClock()
+    const seed = seedDemo(now.today)
+    setClock(now); setLang(seed.lang); setDarkMode(seed.darkMode)
+    setAppointments(seed.appointments); setManual(seed.manual); setFavorites([])
+    setMechanics(providers.map(m => ({...m, pauseDate: seed.pauses[m.id]})))
+    setInbox([]); setFavoritesOnly(false); setContact(null); setSelectedId(null); setReceipt(null)
+    setUrgent(false); setActiveView('customer'); setActiveMechanicId('m1'); setScheduleDate(now.today)
+    resetFilters()
+  }
   useEffect(() => {
     document.documentElement.lang = lang
     document.title = es ? 'PitLinks by Norvak · Prototipo' : 'PitLinks by Norvak · Prototype'
@@ -121,14 +144,14 @@ export default function App() {
   }, [clock.today])
   useEffect(() => {
     if (!selectedId && !contact) return
-    const opener = document.activeElement
+    const opener = document.activeElement as HTMLElement | null
     const key = (e) => {
       if (e.key === 'Escape') {
         setSelectedId(null)
         setContact(null)
       }
       if (e.key === 'Tab') {
-        const fields = document.querySelectorAll('[role=dialog] :is(button,input,textarea):not(:disabled)')
+        const fields = document.querySelectorAll<HTMLElement>('[role=dialog] :is(button,input,textarea,select):not(:disabled)')
         if (!fields.length) return
         const first = fields[0],
           last = fields[fields.length - 1]
@@ -143,7 +166,7 @@ export default function App() {
     }
     document.body.style.overflow = 'hidden'
     document.addEventListener('keydown', key)
-    const dialog = document.querySelector('[role=dialog]')
+    const dialog = document.querySelector<HTMLElement>('[role=dialog]')
     dialog?.focus()
     return () => {
       document.body.style.overflow = ''
@@ -181,7 +204,7 @@ export default function App() {
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         if (id !== gpsRequest.current) return
-        const point = [coords.latitude, coords.longitude]
+        const point: [number, number] = [coords.latitude, coords.longitude]
         if (!inArea(point)) return setGpsState('outside')
         setZipFilter('')
         setPosition(point)
@@ -199,12 +222,13 @@ export default function App() {
     setChipNear(false)
     setChipAse(false)
     setChipHighRating(false)
+    setFavoritesOnly(false)
   }
 
   const all = mechanics.map((m) => {
     const service =
       m.servicesMenu.find((s) => s.id === serviceFilter) || m.servicesMenu.find((s) => s.id === 'diagnostics')
-    const dist = miles(origin || CENTER, m.point)
+    const dist = miles((origin || CENTER) as [number, number], m.point as [number, number])
     return {
       ...m,
       service: service.id,
@@ -216,6 +240,7 @@ export default function App() {
     }
   })
   const filteredMechanics = all.filter((m) => {
+    if (favoritesOnly && !favorites.includes(m.id)) return false
     if (zipFilter && !(m.coverage || [m.zip]).some((z) => z.startsWith(zipFilter))) return false
     if (position && m.mode === 'mobile' && m.dist > 15) return false
     if (serviceFilter !== 'all' && m.service !== serviceFilter) return false
@@ -223,7 +248,7 @@ export default function App() {
     if (urgent ? !m.avail.now : chipAvailToday && !m.avail.today) return false
     return (!chipAse || m.aseVerified) && (!chipHighRating || m.rating >= 4.8) && (!chipNear || m.dist < 5)
   })
-  if (urgent || origin) filteredMechanics.sort((a, b) => a.dist - b.dist)
+  filteredMechanics.sort((a, b) => a.dist - b.dist)
 
   const selectedMechanic = all.find((m) => m.id === selectedId)
   const activeMechanic = all.find((m) => m.id === activeMechanicId)
@@ -244,6 +269,7 @@ export default function App() {
     setBookingDate(m.avail.first?.id || clock.today)
     setBookingSlot(slot)
     setBookingServiceId(m.service)
+    setVehicleClass('compact')
     setVehicleInput('')
     setNotesInput('')
     setReceipt(null)
@@ -257,7 +283,7 @@ export default function App() {
     )
       return
     const chosen = selectedMechanic.servicesMenu.find((s) => s.id === bookingServiceId)
-    const job = {
+    const job: Appointment = {
       id: 'request-' + Date.now(),
       mine: true,
       mechanicId: selectedId,
@@ -391,7 +417,8 @@ export default function App() {
                   ? 'bg-[#161B22] border-slate-700 text-slate-200 hover:border-cyan-400'
                   : 'bg-white border-slate-200 text-slate-700 hover:border-sky-400'
               }`}
-              title="Toggle Language"
+              title={es ? 'Cambiar idioma' : 'Toggle Language'}
+              data-testid="language-toggle"
             >
               <Globe className="w-3.5 h-3.5 text-sky-500" />
               <span>{lang === 'es' ? 'ES' : 'EN'}</span>
@@ -403,7 +430,8 @@ export default function App() {
                   ? 'bg-[#161B22] border-slate-700 text-cyan-300 hover:border-cyan-400'
                   : 'bg-white border-slate-200 text-slate-700 hover:border-sky-400'
               }`}
-              title="Toggle Dark Mode"
+              title={es ? 'Cambiar tema' : 'Toggle Dark Mode'}
+              data-testid="theme-toggle"
             >
               {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -548,11 +576,11 @@ export default function App() {
                 </label>
               </div>
               <div className="switch modes">
-                {[
+                {([
                   ['all', t.allModes, null],
                   ['shop', t.shopMode, Wrench],
                   ['mobile', t.mobileMode, Truck],
-                ].map(([id, label, Icon]) => (
+                ] as const).map(([id, label, Icon]) => (
                   <button key={id} aria-pressed={modeFilter === id} onClick={() => setModeFilter(id)}>
                     {Icon && <Icon size={15} />} {label}
                   </button>
@@ -627,6 +655,7 @@ export default function App() {
               <button aria-pressed={chipHighRating} onClick={() => setChipHighRating(!chipHighRating)}>
                 {t.rating48}
               </button>
+              <button aria-pressed={favoritesOnly} onClick={() => setFavoritesOnly(!favoritesOnly)}><Heart size={13} /> {es ? 'Favoritos' : 'Favorites'}</button>
               <button aria-pressed={chipNear} onClick={() => setChipNear(!chipNear)}>
                 {t.under5mi}
               </button>
@@ -637,7 +666,7 @@ export default function App() {
                 chipAse ||
                 chipHighRating ||
                 chipNear ||
-                chipAvailToday) && <button onClick={resetFilters}>{t.reset}</button>}
+                chipAvailToday || favoritesOnly) && <button onClick={resetFilters}>{t.reset}</button>}
               <span
                 role="status"
                 className="hidden lg:inline ml-auto text-xs text-slate-600 dark:text-slate-300"
@@ -717,11 +746,12 @@ export default function App() {
                           </div>
                           <div>
                             <h3 className="font-bold text-sm sm:text-base leading-snug">{m.name}</h3>
+                            <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-400">{es ? 'Demo · Ficticio' : 'Demo · Fictional'}</span>
                             <div className="flex flex-wrap items-center gap-1.5 text-xs mt-0.5">
                               <span className="flex items-center gap-0.5 font-semibold text-amber-500 tabular-nums">
                                 <Star className="w-3.5 h-3.5 fill-amber-500" /> {m.rating.toFixed(1)}
                               </span>
-                              <span className={darkMode ? 'text-slate-500' : 'text-slate-400'}>
+                              <span className={darkMode ? 'text-slate-400' : 'text-slate-600'}>
                                 ({m.reviewsCount})
                               </span>
                               <span className={darkMode ? 'text-slate-400' : 'text-slate-500'}>
@@ -732,6 +762,10 @@ export default function App() {
                         </div>
 
                         <div className="text-right max-w-[30%] pl-1">
+                          <button aria-label={es ? 'Favorito: ' + m.name : 'Favorite: ' + m.name} aria-pressed={favorites.includes(m.id)}
+                            onClick={e => {e.stopPropagation(); toggleFavorite(m.id)}} className="favorite-button">
+                            <Heart size={17} fill={favorites.includes(m.id) ? 'currentColor' : 'none'} />
+                          </button>
                           <p className={`text-[10px] ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
                             {serviceFilter === 'all' ? t.diagnosticFrom : t.services[m.service]}
                           </p>
@@ -791,6 +825,7 @@ export default function App() {
                         </span>
                       </div>
 
+                      {m.mode === 'mobile' && <p className="text-xs text-slate-600 dark:text-slate-300 mb-3">{es ? 'Atiende' : 'Serves'} {m.coverage.join(' · ')}</p>}
                       {!urgent && (
                         <div className="mb-3">
                           <p className="text-xs text-slate-600 dark:text-slate-300 mb-2">
@@ -900,6 +935,7 @@ export default function App() {
                 </p>
                 <select
                   value={activeMechanicId}
+                  aria-label={es ? 'Seleccionar mecánico' : 'Choose mechanic'}
                   onChange={(e) => setActiveMechanicId(e.target.value)}
                   className={`text-sm max-w-[75vw] sm:text-lg font-bold bg-transparent focus:outline-none cursor-pointer ${
                     darkMode ? 'text-white bg-[#161B22]' : 'text-slate-900 bg-white'
@@ -975,7 +1011,9 @@ export default function App() {
               {activeMessages.map((msg, i) => (
                 <div key={i} className="p-3 mb-3 text-sm border border-sky-300 rounded-xl break-words">
                   <strong>
-                    {msg.channel === 'call'
+                    {msg.channel === 'whatsapp'
+                      ? (es ? 'WhatsApp simulado' : 'Simulated WhatsApp')
+                      : msg.channel === 'call'
                       ? es
                         ? 'Llamada simulada'
                         : 'Simulated call'
@@ -989,7 +1027,7 @@ export default function App() {
               ))}
               <div className="space-y-3">
                 {mechanicAppointments.length === 0 ? (
-                  <p className={`text-sm py-6 text-center ${darkMode ? 'text-slate-500' : 'text-slate-400'}`}>
+                  <p className={`text-sm py-6 text-center ${darkMode ? 'text-slate-400' : 'text-slate-600'}`}>
                     {t.noAppts}
                   </p>
                 ) : (
@@ -1198,6 +1236,8 @@ export default function App() {
         <Contact
           initial={contact.channel}
           provider={all.find((m) => m.id === contact.id)}
+          zip={zipFilter.length === 5 ? zipFilter : all.find((m) => m.id === contact.id).zip}
+          service={t.services[all.find((m) => m.id === contact.id).service]}
           lang={lang}
           onClose={() => setContact(null)}
           onSend={(msg) => {
@@ -1287,7 +1327,7 @@ export default function App() {
                     <span className="font-bold">{selectedMechanic.name}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500">{t.services[bookingServiceId]}</span>
+                    <span className="text-slate-600 dark:text-slate-300">{t.services[bookingServiceId]} · {es ? 'Base demo' : 'Demo base'}</span>
                     <span className="font-bold">
                       ${selectedMechanic.servicesMenu.find((s) => s.id === bookingServiceId)?.price}
                     </span>
@@ -1390,6 +1430,24 @@ export default function App() {
                   </div>
                 </div>
 
+                <section className="rounded-xl border p-4 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 space-y-3" aria-label={es ? 'Estimador demo' : 'Demo estimator'}>
+                  <h3 className="text-sm font-bold">{es ? 'Estimador de precio · Demo' : 'Price estimate · Demo'}</h3>
+                  <label className="block text-xs font-semibold">{es ? 'Tipo de vehículo' : 'Vehicle type'}
+                    <select className="block w-full rounded-lg border p-2 mt-1 bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600" value={vehicleClass} onChange={e => setVehicleClass(e.target.value as VehicleClass)}>
+                      <option value="compact">{es ? 'Sedán / compacto' : 'Sedan / compact'}</option>
+                      <option value="suv">SUV</option><option value="truck">Pickup</option>
+                    </select>
+                  </label>
+                  {(() => {
+                    const estimate = estimatePrice(selectedMechanic.servicesMenu.find(s => s.id === bookingServiceId).price, bookingServiceId, vehicleClass)
+                    return <div className="grid grid-cols-2 gap-2 text-xs tabular-nums" aria-live="polite">
+                      <span>{es ? 'Piezas' : 'Parts'}</span><strong className="text-right">${estimate.parts.low}–${estimate.parts.high}</strong>
+                      <span>{es ? 'Mano de obra' : 'Labor'}</span><strong className="text-right">${estimate.labor.low}–${estimate.labor.high}</strong>
+                      <span className="font-bold">{es ? 'Total estimado' : 'Estimated total'}</span><strong data-testid="estimate-total" className="text-right text-sky-700 dark:text-cyan-300">${estimate.total.low}–${estimate.total.high}</strong>
+                    </div>
+                  })()}
+                  <p className="text-xs text-slate-600 dark:text-slate-300">{es ? 'Estimado ficticio en USD, calculado a partir del precio base de ejemplo. El mecánico confirma el precio final; no es una cotización real.' : 'Fictional USD estimate based on the sample base price. The mechanic confirms the final price; this is not a real quote.'}</p>
+                </section>
                 {/* Calendar Date Selector */}
                 <div>
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
@@ -1547,9 +1605,11 @@ export default function App() {
               {t.legalNotice}
             </p>
             <p className={`text-[11px] ${darkMode ? 'text-slate-400' : 'text-slate-600'}`}>
-              © 2026 PitLinks by Norvak · Simple. Effective. Beautiful.
+              © 2026 PitLinks by Norvak · Simple. Effective. Beautiful. · v0.4.0
             </p>
           </div>
+          <div className="flex flex-wrap justify-center gap-2 items-center">
+          <button onClick={resetDemo} className="flex items-center gap-1 rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs font-semibold"><RotateCcw size={13}/>{es ? 'Reiniciar demo' : 'Reset demo'}</button>
           <span
             className={`px-3 py-1 rounded-full text-[10px] font-semibold border shrink-0 ${
               darkMode
@@ -1559,7 +1619,9 @@ export default function App() {
           >
             {t.legalBadge}
           </span>
+          </div>
         </div>
+        <p className="text-xs text-center mt-2 text-slate-600 dark:text-slate-300">{storageAvailable ? (es ? 'Demo guardada en este navegador. Usa solo datos ficticios.' : 'Demo saved in this browser. Use fictional data only.') : (es ? 'Almacenamiento no disponible; los cambios solo duran esta sesión.' : 'Storage unavailable; changes last only for this session.')}</p>
       </footer>
     </div>
   )

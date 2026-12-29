@@ -60,7 +60,7 @@ export function useStreetMap(map, container, darkMode) {
         fadeDuration: 0,
         renderWorldCopies: false,
       })
-      // Keep the embedded map visible until the first real streets render.
+      // Reveal streets only after the initial render.
       streets.once('load', () => {
         if (cancelled) return
         clearTimeout(timeout)

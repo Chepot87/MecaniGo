@@ -561,3 +561,11 @@ button {
 .dark .booking-scroll {
   scrollbar-color: #52647b transparent;
 }
+
+.favorite-button { margin-left: auto; display: grid; place-items: center; min-width: 34px; min-height: 34px; border: 1px solid #94a3b8; border-radius: 10px; color: #475569; }
+.favorite-button[aria-pressed="true"] { color: #be185d; border-color: currentColor; }
+.dark .favorite-button { color: #cbd5e1; border-color: #64748b; }
+.dark .favorite-button[aria-pressed="true"] { color: #f9a8d4; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

@@ -1,12 +1,18 @@
 import React, { useState } from 'react'
 import { Phone, MessageSquare, CheckCircle2, X } from 'lucide-react'
 
-export default function Contact({ provider, lang, initial, onClose, onSend }) {
+export default function Contact({ provider, lang, initial, zip, service, onClose, onSend }) {
   const es = lang === 'es'
   const [channel, setChannel] = useState(initial)
   const [message, setMessage] = useState('')
   const [sent, setSent] = useState(false)
   const call = channel === 'call'
+  const whatsapp = channel === 'whatsapp'
+  const previewWhatsApp = () => {
+    const time = new Date().toLocaleTimeString(es ? 'es-US' : 'en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' })
+    setChannel('whatsapp')
+    setMessage(es ? 'Hola, necesito ayuda con: ' + service + '. ZIP de referencia: ' + zip + '. Hora de solicitud: ' + time + ' ET. ¿Tienes disponibilidad?' : 'Hi, I need help with: ' + service + '. Reference ZIP: ' + zip + '. Request time: ' + time + ' ET. Are you available?')
+  }
   const submit = () => {
     if (!provider.avail.now || sent) return
     onSend({ mechanicId: provider.id, channel, message: call ? '' : message.trim() })
@@ -72,11 +78,17 @@ export default function Contact({ provider, lang, initial, onClose, onSend }) {
                 <Phone size={16} />
                 {es ? 'Llamar' : 'Call'}
               </button>
-              <button aria-pressed={!call} onClick={() => setChannel('message')}>
+              <button aria-pressed={channel === 'message'} onClick={() => { setChannel('message'); if (whatsapp) setMessage('') }}>
                 <MessageSquare size={16} />
                 {es ? 'Mensaje' : 'Message'}
               </button>
             </div>
+            {!call && (
+              <button className="w-full rounded-xl border border-emerald-600 px-3 py-2 text-emerald-800 dark:text-emerald-300 font-semibold" aria-pressed={whatsapp} onClick={previewWhatsApp}>
+                {es ? 'WhatsApp · Simulación' : 'WhatsApp · Simulation'}
+              </button>
+            )}
+            {whatsapp && <p className="text-xs text-slate-600 dark:text-slate-300">{es ? 'Vista previa de WhatsApp. No abre la app ni envía mensajes.' : 'WhatsApp preview. Does not open the app or send messages.'}</p>}
             {!call && (
               <textarea
                 className="w-full rounded-xl border border-slate-300 p-3 text-base"
