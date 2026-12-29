@@ -1,10 +1,14 @@
 # PitLinks by Norvak
 
-**Norvak Labs · Prototipo 0.4.0 · Winter Haven, Florida**
+**Norvak Labs · Prototipo 0.5.0 · Winter Haven, Florida**
 
 [GitHub público](https://github.com/Chepot87/PitLinks) · [Cloudflare Pages](https://pitlinks-by-norvak.pages.dev) · [Versión original de Kira](https://github.com/Chepot87/PitLinks/tree/6485daec128ee42f29056226ab87abd03d040ea6)
 
 Aplicación bilingüe de demostración. Los perfiles, pines de proveedores, credenciales, precios, horarios y contactos son ficticios. No se realiza ninguna llamada, no se despacha asistencia y no se procesa dinero. Los cambios, favoritos, idioma y tema se guardan localmente en este navegador; Reiniciar demo restaura los datos de ejemplo. No hay sincronización entre dispositivos. Usa datos ficticios.
+
+## Búsqueda geográfica (v0.5.0)
+
+El mapa y la búsqueda ZIP cubren los 50 estados y Puerto Rico con datos locales (sin API pagada ni backend): U.S. Census Bureau Gazetteer 2024 (ZCTA, dominio público) complementado con GeoNames (CC BY 4.0) para ZIP sin ZCTA como el 00604 de Aguadilla. Detalle y licencias en [DATA_SOURCES.md](DATA_SOURCES.md). La disponibilidad de mecánicos sigue siendo la demo de Winter Haven: fuera de un radio de 25 millas la app lo dice en ambos idiomas en vez de inventar proveedores. GPS y pin manual funcionan fuera de Winter Haven.
 
 ## Mapa de Winter Haven
 

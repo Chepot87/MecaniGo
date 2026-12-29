@@ -140,11 +140,14 @@ test('mock location sorts by distance and permits fallback to ZIP', async ({ pag
   await expect(button(page, 'Quitar')).toBeVisible()
   await expect(page.getByRole('article').first()).toContainText('Polk Wrench Express')
   await button(page, 'Quitar').click()
-  await context.setGeolocation({ latitude: 44, longitude: -80 })
+  // v0.5.0: GPS outside Winter Haven is accepted; map covers the area,
+  // mechanic availability does not (yet), and the UI says so.
+  await context.setGeolocation({ latitude: 18.4274, longitude: -67.1541 })
   await button(page, 'Ubicarme').click()
-  await expect(page.getByText(/fuera del mapa/)).toBeVisible()
+  await expect(page.getByText(/Todavía no hay mecánicos en PitLinks cerca de tu ubicación/)).toBeVisible()
+  await expect(page.getByRole('article')).toHaveCount(0)
   await button(page, '33880').click()
-  await expect(page.getByText(/fuera del mapa/)).toHaveCount(0)
+  await expect(page.getByText(/Todavía no hay mecánicos/)).toHaveCount(0)
   await expect(page.getByRole('article')).toHaveCount(4)
 })
 
@@ -369,4 +372,31 @@ test('v0.4 estimate changes by vehicle and service; WhatsApp is simulated', asyn
   await portal(page)
   await expect(page.getByText('WhatsApp simulado')).toBeVisible()
   await expect(page.locator('a[href*="wa.me"],a[href^="tel:"]')).toHaveCount(0)
+})
+
+test('v0.5 ZIP search covers Puerto Rico incl. leading zeros and 00604', async ({ page }) => {
+  const zip = page.getByRole('textbox', { name: 'ZIP' })
+  await zip.fill('00603')
+  await expect(zip).toHaveValue('00603')
+  await expect(page.getByRole('heading', { name: 'Mecánicos cerca de 00603' })).toBeVisible()
+  await expect(page.getByText(/Todavía no hay mecánicos en PitLinks cerca de 00603/)).toBeVisible()
+  await expect(page.getByRole('article')).toHaveCount(0)
+  await expect(page.locator('.geo-origin')).toBeVisible()
+  // 00604 has no Census ZCTA; GeoNames supplement resolves it.
+  await zip.fill('00604')
+  await expect(page.getByRole('heading', { name: 'Mecánicos cerca de 00604' })).toBeVisible()
+  await expect(page.getByText(/Todavía no hay mecánicos en PitLinks cerca de 00604/)).toBeVisible()
+  await page.getByTestId('language-toggle').click()
+  await expect(page.getByText(/No PitLinks mechanics near 00604 yet/)).toBeVisible()
+})
+
+test('v0.5 ZIP search covers other states; unknown ZIP offers GPS/pin', async ({ page }) => {
+  const zip = page.getByRole('textbox', { name: 'ZIP' })
+  await zip.fill('90210')
+  await expect(page.getByRole('heading', { name: 'Mecánicos cerca de 90210' })).toBeVisible()
+  await expect(page.getByRole('article')).toHaveCount(0)
+  await zip.fill('99999')
+  await expect(page.getByText(/No encontramos el ZIP 99999/)).toBeVisible()
+  await zip.fill('33880')
+  await expect(page.getByRole('article')).toHaveCount(4)
 })

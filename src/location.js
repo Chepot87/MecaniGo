@@ -6,6 +6,11 @@ export const zips = {
   33884: [27.9965, -81.6886],
 }
 export const inArea = ([lat, lng]) => lat >= 27.96 && lat <= 28.085 && lng >= -81.8 && lng <= -81.635
+// Map coverage is national (50 states + PR); mechanic availability is not.
+// Providers only appear within this radius of the searched point, except
+// the demo ZIPs above, which keep their coverage-list behavior.
+export const SERVICE_RADIUS_MI = 25
+export const inMapCoverage = ([lat, lng]) => lat >= 17 && lat <= 72 && lng >= -172 && lng <= -52
 
 export function miles([lat, lng], [toLat, toLng]) {
   const rad = Math.PI / 180

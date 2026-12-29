@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 import 'leaflet/dist/leaflet.css'
 import geography from './winter-haven.json'
-import { CENTER, inArea } from '../location.js'
+import { CENTER, inArea, inMapCoverage } from '../location.js'
 import { useStreetMap } from './useStreetMap'
 
 const localBounds = [
@@ -26,6 +26,12 @@ const localBounds = [
 const onlineBounds = [
   [27.65, -82.12],
   [28.4, -81.33],
+]
+// 50 states + Puerto Rico (incl. AK/HI). Map coverage is national even
+// though mechanic availability starts in Winter Haven.
+const wideBounds = [
+  [17, -172],
+  [72, -52],
 ]
 
 // Labels for the Census extract. Keep the smaller labels for close zooms.
@@ -96,8 +102,13 @@ export default function WinterHavenMap({
   const [valid, setValid] = useState(true)
   const [zoom, setZoom] = useState(12.4)
   const es = lang === 'es'
+  const wide = !!origin && !inArea(origin)
   const focus = () => {
     if (!map) return
+    if (wide && mechanics.length === 0) {
+      map.setView(origin, 11, { animate: false })
+      return
+    }
     const points = mechanics.map((m) => m.point)
     if (origin) points.push(origin)
     if (points.length < 2) map.setView(points[0] || CENTER, 12.8, { animate: false })
@@ -155,21 +166,21 @@ export default function WinterHavenMap({
       const size = map.getSize()
       const ratio = Math.max(size.x / 0.245, size.y / 0.225)
       const minLocalZoom = Math.ceil(Math.log2((ratio * 360) / 256) * 10) / 10
-      map.setMinZoom(online ? 10.5 : Math.max(11.6, minLocalZoom))
+      map.setMinZoom(wide ? 4 : online ? 10.5 : Math.max(11.6, minLocalZoom))
     }
     resize()
     map.setMaxZoom(online ? 19 : 15.5)
-    map.setMaxBounds(online ? onlineBounds : localBounds)
+    map.setMaxBounds(wide ? wideBounds : online ? onlineBounds : localBounds)
     const observer = new ResizeObserver(resize)
     observer.observe(element.current)
     return () => observer.disconnect()
-  }, [map, online])
+  }, [map, online, wide])
 
   useEffect(() => {
     if (!map || !picking) return
     const check = () => {
       const { lat, lng } = map.getCenter()
-      setValid(inArea([lat, lng]))
+      setValid(inMapCoverage([lat, lng]))
     }
     const moveToTap = ({ latlng }) => map.panTo(latlng, { animate: false })
     check()
@@ -182,7 +193,7 @@ export default function WinterHavenMap({
   function confirmPoint() {
     map.stop()
     const { lat, lng } = map.getCenter()
-    if (!inArea([lat, lng])) return
+    if (!inMapCoverage([lat, lng])) return
     setPicking(false)
     onPick([lat, lng])
   }
@@ -226,7 +237,7 @@ export default function WinterHavenMap({
     <div
       className="geo-wrap"
       role="region"
-      aria-label={es ? 'Mapa de Winter Haven' : 'Winter Haven map'}
+      aria-label={wide ? (es ? 'Mapa de tu zona' : 'Map of your area') : es ? 'Mapa de Winter Haven' : 'Winter Haven map'}
       data-map={status}
       data-expanded={expanded}
       onKeyDown={(e) => {
@@ -246,6 +257,7 @@ export default function WinterHavenMap({
       {map && (
         <>
           {status === 'local' &&
+            !wide &&
             labels.map(
               ([label, lat, lng, min, kind]) =>
                 zoom >= min && (
