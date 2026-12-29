@@ -98,7 +98,7 @@ button {
   box-shadow: 0 0 0 8px #2583fd32;
 }
 .geo-pin,
-.geo-key,
+.geo-action,
 .geo-controls {
   background: white;
   color: #172339;
@@ -116,13 +116,31 @@ button {
     background 0.15s,
     box-shadow 0.15s;
 }
+.geo-pin[data-offset='above'] {
+  transform: translate(-50%, calc(-100% - 12px));
+}
+.geo-pin[data-offset='below'] {
+  transform: translate(-50%, 12px);
+}
+.geo-pin[data-offset]::after {
+  position: absolute;
+  content: '';
+  width: 2px;
+  height: 10px;
+  background: #64748b;
+  top: 100%;
+}
+.geo-pin[data-offset='below']::after {
+  top: auto;
+  bottom: 100%;
+}
 .geo-pin i {
   border-radius: 50%;
   background: #10b981;
   width: 7px;
   height: 7px;
 }
-.dark :is(.geo-pin, .geo-key, .geo-controls) {
+.dark :is(.geo-pin, .geo-action, .geo-controls) {
   background: #101a2b;
   color: #f8fafc;
   border-color: #455568;
@@ -135,21 +153,104 @@ button {
   box-shadow: 0 0 0 4px #0ea5e94d;
 }
 .geo-controls,
-.geo-key,
+.geo-top,
+.geo-confirm,
+.geo-target,
 .geo-credit {
   position: absolute;
   z-index: 800;
 }
+.street-map {
+  visibility: hidden;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.street-map .maplibregl-canvas {
+  position: absolute;
+  inset: 0;
+}
+.geo-wrap[data-map='online'] .street-map {
+  visibility: visible;
+}
+.geo-wrap[data-map='online'] .geo-map.leaflet-container {
+  background: transparent;
+}
+.geo-wrap[data-expanded='true'] {
+  height: max(410px, calc(100dvh - 185px));
+}
+.geo-wrap[data-map='local'][data-expanded='true'] {
+  max-height: clamp(410px, 125vw, 790px);
+}
+.geo-top,
+.geo-confirm,
+.geo-action,
 .geo-key {
   display: flex;
-  gap: 6px;
   align-items: center;
+  gap: 6px;
   font-weight: 600;
-  top: 12px;
-  left: 12px;
+}
+.geo-top {
+  inset: 10px 10px auto;
+  pointer-events: none;
+}
+.geo-top > div {
+  margin-left: auto;
+}
+.geo-action {
+  padding: 0 10px;
+  min-height: 38px;
+  font-size: 12px;
+  border-radius: 11px;
+  pointer-events: auto;
+}
+.geo-top > div .geo-action {
+  font-weight: 500;
   font-size: 11px;
-  border-radius: 10px;
-  padding: 7px 10px;
+}
+.geo-expand {
+  width: 38px;
+  justify-content: center;
+  padding: 0;
+}
+.geo-key {
+  color: var(--muted);
+  padding: 7px 6px 0;
+  font-size: 11px;
+}
+.geo-key span {
+  margin-left: auto;
+  font-weight: 500;
+}
+.geo-credit a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.geo-confirm {
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.geo-confirm .geo-action:last-child {
+  color: white;
+  background: #0369a1;
+  border: 1px solid #0369a1;
+}
+.geo-confirm .geo-action:disabled {
+  background: #475569;
+  border-color: #475569;
+}
+.geo-target {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -95%);
+  color: white;
+  fill: #0369a1;
+  filter: drop-shadow(0 3px 3px #09274260);
+  pointer-events: none;
 }
 .geo-key svg + svg {
   margin-left: 6px;
@@ -161,8 +262,8 @@ button {
   border-radius: 10px;
 }
 .geo-controls button {
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   display: grid;
   place-items: center;
 }
@@ -198,8 +299,8 @@ button {
     gap: 4px;
   }
   .geo-controls button {
-    width: 32px;
-    height: 32px;
+    width: 36px;
+    height: 36px;
   }
 }
 :root {
@@ -421,7 +522,8 @@ button {
   .switch button {
     font-size: 11px;
   }
-  .geo-key {
+  .geo-top .geo-action {
+    padding: 0 6px;
     font-size: 10px;
   }
   header > div:first-child {

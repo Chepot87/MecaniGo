@@ -13,6 +13,8 @@ async function filters(page) {
 
 test.beforeEach(async ({ page }) => {
   await at(page, '07:20')
+  // Exercise the bundled map without hitting the public tile service in CI.
+  await page.route('https://tiles.openfreemap.org/**', (route) => route.abort())
   await page.goto('/')
   await expect(page.getByRole('article')).toHaveCount(5)
 })
@@ -178,4 +180,82 @@ test('denied location leaves a working ZIP search', async ({ page, context }) =>
   await expect(page.getByText(/No se pudo obtener/)).toBeVisible()
   await button(page, '33881').click()
   await expect(page.getByRole('article')).toHaveCount(2)
+})
+
+test('local street fallback keeps the map interactive without WebGL or network', async ({ page }) => {
+  const map = page.locator('.geo-wrap')
+  await expect(map).toHaveAttribute('data-map', 'local')
+  await expect(page.locator('.geo-credit')).toContainText('Census')
+  await expect(page.locator('.geo-map canvas')).toBeVisible()
+  await button(page, /Reintentar conexión/).click()
+  await expect(map).toHaveAttribute('data-map', 'local')
+  await button(page, 'Ampliar mapa').click()
+  await expect(map).toHaveAttribute('data-expanded', 'true')
+  const bar = await page.locator('header').boundingBox()
+  const controls = await page.locator('.geo-top').boundingBox()
+  expect(controls.y).toBeGreaterThan(bar.y + bar.height)
+  await button(page, 'Acercar').click()
+  await button(page, 'Centrar resultados').click()
+  await button(page, 'Reducir mapa').click()
+  await expect(map).toHaveAttribute('data-expanded', 'false')
+  await button(page, /Polk Wrench Express.*50/).click()
+  await expect(modal(page)).toContainText('Polk Wrench Express')
+})
+
+test('a manual pin replaces the ZIP and orders results from the chosen point', async ({ page }) => {
+  const map = page.locator('.geo-map')
+  await button(page, '33881').click()
+  const place = await page.locator('.geo-pin').filter({ hasText: '$50' }).boundingBox()
+  const bounds = await map.boundingBox()
+  await button(page, 'Marcar punto').click()
+  await expect(page.locator('.geo-target')).toBeVisible()
+  await expect(page.locator('.geo-pin')).toHaveCount(0)
+  await map.click({
+    position: { x: place.x + place.width / 2 - bounds.x, y: place.y + place.height / 2 - bounds.y },
+  })
+  await button(page, 'Usar punto').click()
+  await expect(page.getByRole('textbox', { name: 'ZIP' })).toHaveValue('')
+  await expect(page.locator('.geo-origin')).toBeVisible()
+  await expect(page.getByRole('article')).toHaveCount(5)
+  await expect(page.getByRole('article').first()).toContainText('Polk Wrench Express')
+  await expect(page.getByRole('article').first()).toContainText('0.0 mi')
+  await expect(page.getByText(/desde el punto marcado/)).toBeVisible()
+  await page.getByTitle('Toggle Language').click()
+  await button(page, 'Drop a pin').click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByText(/from your pin/)).toBeVisible()
+  await button(page, 'Clear').click()
+  await expect(page.locator('.geo-origin')).toHaveCount(0)
+})
+
+test('location that resolves too late never overwrites the manual pin', async ({ page }) => {
+  await page.evaluate(() => {
+    navigator.geolocation.getCurrentPosition = (success) => {
+      window.finishLocation = () => success({ coords: { latitude: 28.0463, longitude: -81.7521 } })
+    }
+  })
+  await button(page, 'Ubicarme').click()
+  await button(page, 'Marcar punto').click()
+  await button(page, 'Usar punto').click()
+  await page.evaluate(() => window.finishLocation())
+  await expect(page.getByText(/desde el punto marcado/)).toBeVisible()
+  await button(page, '33884').click()
+  await expect(page.getByText(/desde ZIP 33884/)).toBeVisible()
+  await expect(page.getByRole('article')).toHaveCount(2)
+})
+
+test('expanded map keeps all five prices inside a narrow screen', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 890 })
+  await expect(page.locator('.geo-wrap')).toHaveAttribute('data-map', 'local')
+  await button(page, 'Ampliar mapa').click()
+  await button(page, 'Centrar resultados').click()
+  const box = await page.locator('.geo-wrap').boundingBox()
+  const pins = await page.locator('.geo-pin').all()
+  expect(pins).toHaveLength(5)
+  for (const pin of pins) {
+    const marker = await pin.boundingBox()
+    expect(marker.x).toBeGreaterThan(box.x)
+    expect(marker.x + marker.width).toBeLessThan(box.x + box.width)
+    await pin.click({ trial: true })
+  }
 })

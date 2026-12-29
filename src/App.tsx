@@ -153,6 +153,12 @@ export default function App() {
     setPosition(null)
     setZipFilter(value.replace(/\D/g, '').slice(0, 5))
   }
+  function handleMapPoint(point) {
+    gpsRequest.current++
+    setZipFilter('')
+    setPosition(point)
+    setGpsState('pin')
+  }
   function locate() {
     const id = ++gpsRequest.current
     if (position) {
@@ -487,7 +493,17 @@ export default function App() {
                     aria-label="ZIP"
                     maxLength={5}
                     value={zipFilter}
-                    placeholder={position ? (es ? 'Mi ubicación' : 'My location') : t.zipPlaceholder}
+                    placeholder={
+                      gpsState === 'pin'
+                        ? es
+                          ? 'Punto en el mapa'
+                          : 'Pinned location'
+                        : position
+                          ? es
+                            ? 'Mi ubicación'
+                            : 'My location'
+                          : t.zipPlaceholder
+                    }
                     onChange={(e) => changeZip(e.target.value)}
                   />
                 </label>
@@ -563,15 +579,19 @@ export default function App() {
               </div>
               <p className="text-xs text-slate-600 dark:text-slate-300">
                 {es ? 'Distancia directa desde ' : 'Straight-line miles from '}
-                {position
+                {gpsState === 'pin'
                   ? es
-                    ? 'tu ubicación'
-                    : 'your location'
-                  : zips[zipFilter]
-                    ? 'ZIP ' + zipFilter
-                    : es
-                      ? 'el centro'
-                      : 'downtown'}
+                    ? 'el punto marcado'
+                    : 'your pin'
+                  : position
+                    ? es
+                      ? 'tu ubicación'
+                      : 'your location'
+                    : zips[zipFilter]
+                      ? 'ZIP ' + zipFilter
+                      : es
+                        ? 'el centro'
+                        : 'downtown'}
               </p>
             </div>
             <div className="lg:hidden flex items-center justify-between">
@@ -629,8 +649,16 @@ export default function App() {
                 darkMode={darkMode}
                 lang={lang}
                 origin={origin}
+                onPick={handleMapPoint}
                 urgent={urgent}
               />
+              <div className="geo-key">
+                <Truck size={14} />
+                {t.mapLegendMobile}
+                <Wrench size={14} />
+                {t.mapLegendShop}
+                <span>{es ? 'Pines de ejemplo' : 'Demo pins'}</span>
+              </div>
             </div>
             {/* Directory Cards */}
             <div

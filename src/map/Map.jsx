@@ -1,10 +1,32 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import L from 'leaflet'
-import { Crosshair, Truck, Wrench, Minus, Plus } from 'lucide-react'
+import {
+  Crosshair,
+  Truck,
+  Wrench,
+  Minus,
+  Plus,
+  MapPin as PinIcon,
+  Maximize2,
+  Minimize2,
+  RefreshCw,
+  X,
+  Check,
+} from 'lucide-react'
 import 'leaflet/dist/leaflet.css'
 import geography from './winter-haven.json'
-import { CENTER } from '../location.js'
+import { CENTER, inArea } from '../location.js'
+import { useStreetMap } from './useStreetMap'
+
+const localBounds = [
+  [27.92, -81.84],
+  [28.125, -81.595],
+]
+const onlineBounds = [
+  [27.65, -82.12],
+  [28.4, -81.33],
+]
 
 // Labels for the Census extract. Keep the smaller labels for close zooms.
 const labels = [
@@ -49,7 +71,7 @@ function MapPin({ map, point, children, active, background = false }) {
   }, [map, lat, lng, host])
   useEffect(() => {
     pin.current?.setZIndexOffset(background ? -2000 : active ? 1000 : 0)
-  }, [active, background])
+  }, [active, background, lat, lng])
   return createPortal(children, host)
 }
 
@@ -61,11 +83,18 @@ export default function WinterHavenMap({
   darkMode,
   lang,
   origin,
+  onPick,
   urgent,
 }) {
   const element = useRef(null)
   const [map, setMap] = useState(null)
-  const [zoom, setZoom] = useState(12)
+  const streetHost = useRef(null)
+  const { status, retry } = useStreetMap(map, streetHost, darkMode)
+  const online = status === 'online'
+  const [expanded, setExpanded] = useState(false)
+  const [picking, setPicking] = useState(false)
+  const [valid, setValid] = useState(true)
+  const [zoom, setZoom] = useState(12.4)
   const es = lang === 'es'
   const focus = () => {
     if (!map) return
@@ -74,8 +103,8 @@ export default function WinterHavenMap({
     if (points.length < 2) map.setView(points[0] || CENTER, 12.8, { animate: false })
     else
       map.fitBounds(points, {
-        paddingTopLeft: [50, 65],
-        paddingBottomRight: [57, 42],
+        paddingTopLeft: [44, 74],
+        paddingBottomRight: [map.getSize().y > 400 ? 46 : 86, 44],
         maxZoom: 13.1,
         animate: false,
       })
@@ -84,13 +113,12 @@ export default function WinterHavenMap({
   useEffect(() => {
     const instance = L.map(element.current, {
       zoomControl: false,
+      zoomAnimation: false,
+      markerZoomAnimation: false,
       attributionControl: false,
       zoomSnap: 0.1,
-      zoomDelta: 0.5,
-      maxBounds: [
-        [27.92, -81.84],
-        [28.125, -81.595],
-      ],
+      zoomDelta: 1,
+      maxBounds: localBounds,
       maxBoundsViscosity: 1,
       minZoom: 11.6,
       maxZoom: 15.5,
@@ -98,25 +126,14 @@ export default function WinterHavenMap({
       scrollWheelZoom: false,
     }).setView(CENTER, 12.4)
     instance.on('zoomend', () => setZoom(instance.getZoom()))
-    const observer = new ResizeObserver(() => {
-      instance.invalidateSize({ animate: false })
-      const size = instance.getSize()
-      const min = Math.max(
-        11.6,
-        Math.ceil(Math.log2((Math.max(size.x / 0.245, size.y / 0.225) * 360) / 256) * 10) / 10,
-      )
-      instance.setMinZoom(min)
-    })
-    observer.observe(element.current)
     setMap(instance)
     return () => {
-      observer.disconnect()
       instance.remove()
     }
   }, [])
 
   useEffect(() => {
-    if (!map) return
+    if (!map || online) return
     const group = L.layerGroup().addTo(map)
     const paint = (color, weight) => ({ color, weight, interactive: false, smoothFactor: 0.6 })
     L.polygon(geography.water, {
@@ -128,58 +145,207 @@ export default function WinterHavenMap({
     L.polyline(geography.main, paint(darkMode ? '#495e71' : '#cad2da', 4.6)).addTo(group)
     L.polyline(geography.main, paint(darkMode ? '#354c60' : '#fffdf7', 2.8)).addTo(group)
     return () => group.remove()
-  }, [map, darkMode])
+  }, [map, darkMode, online])
 
-  const signature = mechanics.map((m) => m.id).join()
-  useEffect(focus, [map, signature, origin])
+  useEffect(() => {
+    if (!map) return
+    const resize = () => {
+      map.invalidateSize({ animate: false })
+      // Only the local Census extract needs a minimum zoom tied to its crop.
+      const size = map.getSize()
+      const ratio = Math.max(size.x / 0.245, size.y / 0.225)
+      const minLocalZoom = Math.ceil(Math.log2((ratio * 360) / 256) * 10) / 10
+      map.setMinZoom(online ? 10.5 : Math.max(11.6, minLocalZoom))
+    }
+    resize()
+    map.setMaxZoom(online ? 19 : 15.5)
+    map.setMaxBounds(online ? onlineBounds : localBounds)
+    const observer = new ResizeObserver(resize)
+    observer.observe(element.current)
+    return () => observer.disconnect()
+  }, [map, online])
+
+  useEffect(() => {
+    if (!map || !picking) return
+    const check = () => {
+      const { lat, lng } = map.getCenter()
+      setValid(inArea([lat, lng]))
+    }
+    const moveToTap = ({ latlng }) => map.panTo(latlng, { animate: false })
+    check()
+    map.on('move', check).on('click', moveToTap)
+    return () => {
+      map.off('move', check).off('click', moveToTap)
+    }
+  }, [map, picking])
+
+  function confirmPoint() {
+    map.stop()
+    const { lat, lng } = map.getCenter()
+    if (!inArea([lat, lng])) return
+    setPicking(false)
+    onPick([lat, lng])
+  }
+
+  function cancelPoint() {
+    setPicking(false)
+    focus()
+  }
+
+  const signature = mechanics
+    .map((m) => m.id)
+    .sort()
+    .join()
+  useEffect(() => {
+    if (!map) return
+    setPicking(false)
+    focus()
+  }, [map, signature, origin])
+
+  useEffect(() => {
+    if (!map) return
+    map.invalidateSize({ animate: false, pan: true })
+    if (!picking) focus()
+    if (expanded) {
+      const header = document.querySelector('header')
+      const top = element.current.getBoundingClientRect().top
+      window.scrollBy(0, top - (header?.offsetHeight || 0) - 12)
+    }
+  }, [map, expanded])
+
+  // A price pill should not completely cover a nearby GPS or manual reference.
+  function pinOffset(point) {
+    if (!origin) return
+    const delta = map.project(point, zoom).subtract(map.project(origin, zoom))
+    if (Math.abs(delta.x) > 46 || Math.abs(delta.y) > 29) return
+    return delta.y > 0 ? 'below' : 'above'
+  }
+
+  const ExpandIcon = expanded ? Minimize2 : Maximize2
   return (
-    <div className="geo-wrap" role="region" aria-label={es ? 'Mapa de Winter Haven' : 'Winter Haven map'}>
-      <div className="geo-map" ref={element} />
+    <div
+      className="geo-wrap"
+      role="region"
+      aria-label={es ? 'Mapa de Winter Haven' : 'Winter Haven map'}
+      data-map={status}
+      data-expanded={expanded}
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape') return
+        if (picking) cancelPoint()
+        else setExpanded(false)
+      }}
+    >
+      <div className="street-map" aria-hidden="true" ref={streetHost} />
+      <div
+        className="geo-map"
+        ref={element}
+        aria-label={
+          es ? 'Mapa interactivo. Usa las flechas para moverte.' : 'Interactive map. Use arrow keys to pan.'
+        }
+      />
       {map && (
         <>
-          {labels.map(
-            ([label, lat, lng, min, kind]) =>
-              zoom >= min && (
-                <MapPin background key={label} map={map} point={[lat, lng]}>
-                  <span aria-hidden className={'geo-label ' + (kind || 'lake')}>
-                    {label}
-                  </span>
-                </MapPin>
-              ),
-          )}
-          {origin && (
+          {!online &&
+            labels.map(
+              ([label, lat, lng, min, kind]) =>
+                zoom >= min && (
+                  <MapPin background key={label} map={map} point={[lat, lng]}>
+                    <span aria-hidden className={'geo-label ' + (kind || 'lake')}>
+                      {label}
+                    </span>
+                  </MapPin>
+                ),
+            )}
+          {!picking && origin && (
             <MapPin background map={map} point={origin}>
               <span className="geo-origin" title={es ? 'Punto de referencia' : 'Reference point'} />
             </MapPin>
           )}
-          {mechanics.map((m) => {
-            const Icon = m.mode === 'shop' ? Wrench : Truck
-            return (
-              <MapPin key={m.id} map={map} point={m.point} active={activeId === m.id}>
+          {!picking &&
+            mechanics.map((m) => {
+              const Icon = m.mode === 'shop' ? Wrench : Truck
+              return (
+                <MapPin key={m.id} map={map} point={m.point} active={activeId === m.id}>
+                  <button
+                    className="geo-pin"
+                    data-active={activeId === m.id}
+                    data-offset={pinOffset(m.point)}
+                    onMouseEnter={() => onHover(m.id)}
+                    onMouseLeave={() => onHover(null)}
+                    onFocus={() => onHover(m.id)}
+                    onBlur={() => onHover(null)}
+                    onClick={() => onSelect(m)}
+                    aria-label={m.name + ' · $' + m.price}
+                  >
+                    <Icon size={14} strokeWidth={2.4} />${m.price}
+                    {(urgent || m.avail.today) && <i />}
+                  </button>
+                </MapPin>
+              )
+            })}
+          <div className="geo-top">
+            {!picking ? (
+              <button
+                className="geo-action"
+                onClick={() => {
+                  setPicking(true)
+                  element.current.focus({ preventScroll: true })
+                }}
+              >
+                <PinIcon size={15} />
+                {es ? 'Marcar punto' : 'Drop a pin'}
+              </button>
+            ) : (
+              <span className="geo-action">{es ? 'Toca o mueve el mapa' : 'Tap or drag the map'}</span>
+            )}
+            <div role="status">
+              {status === 'local' && (
                 <button
-                  className="geo-pin"
-                  data-active={activeId === m.id}
-                  onMouseEnter={() => onHover(m.id)}
-                  onMouseLeave={() => onHover(null)}
-                  onFocus={() => onHover(m.id)}
-                  onBlur={() => onHover(null)}
-                  onClick={() => onSelect(m)}
-                  aria-label={m.name + ' · $' + m.price}
+                  className="geo-action"
+                  onClick={retry}
+                  aria-label={es ? 'Mapa local. Reintentar conexión' : 'Local map. Retry connection'}
                 >
-                  <Icon size={14} strokeWidth={2.4} />${m.price}
-                  {(urgent || m.avail.today) && <i />}
+                  <RefreshCw size={14} />
+                  Local
                 </button>
-              </MapPin>
-            )
-          })}
-          <div className="geo-controls">
-            <button aria-label={es ? 'Centrar resultados' : 'Fit results'} onClick={focus}>
-              <Crosshair size={17} />
+              )}
+              {status === 'loading' && <span className="geo-action">{es ? 'Cargando…' : 'Loading…'}</span>}
+            </div>
+            <button
+              className="geo-action geo-expand"
+              aria-pressed={expanded}
+              aria-label={
+                expanded ? (es ? 'Reducir mapa' : 'Shrink map') : es ? 'Ampliar mapa' : 'Expand map'
+              }
+              onClick={() => setExpanded(!expanded)}
+            >
+              <ExpandIcon size={17} />
             </button>
+          </div>
+          {picking && (
+            <>
+              <PinIcon size={36} className="geo-target" aria-hidden />
+              <div className="geo-confirm">
+                <button className="geo-action" aria-label={es ? 'Cancelar' : 'Cancel'} onClick={cancelPoint}>
+                  <X size={17} />
+                </button>
+                <button disabled={!valid} className="geo-action" onClick={confirmPoint}>
+                  {valid && <Check size={17} />}
+                  {valid ? (es ? 'Usar punto' : 'Use pin') : es ? 'Fuera de la zona' : 'Outside area'}
+                </button>
+              </div>
+            </>
+          )}
+          <div className="geo-controls">
+            {!picking && (
+              <button aria-label={es ? 'Centrar resultados' : 'Fit results'} onClick={focus}>
+                <Crosshair size={17} />
+              </button>
+            )}
             <button
               aria-label={es ? 'Acercar' : 'Zoom in'}
               onClick={() => map.zoomIn()}
-              disabled={zoom >= 15.5}
+              disabled={zoom >= (online ? 19 : 15.5)}
             >
               <Plus size={17} />
             </button>
@@ -193,13 +359,25 @@ export default function WinterHavenMap({
           </div>
         </>
       )}
-      <div className="geo-key">
-        <Truck size={14} />
-        {es ? 'Móvil' : 'Mobile'}
-        <Wrench size={14} />
-        {es ? 'Taller' : 'Shop'}
+      <div className="geo-credit">
+        {online ? (
+          <>
+            <a href="https://openfreemap.org/" target="_blank" rel="noreferrer">
+              OpenFreeMap
+            </a>
+            {' · '}
+            <a href="https://www.openmaptiles.org/" target="_blank" rel="noreferrer">
+              © OpenMapTiles
+            </a>
+            {' · '}
+            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+              © OpenStreetMap
+            </a>
+          </>
+        ) : (
+          'Leaflet · U.S. Census TIGER/Line 2024'
+        )}
       </div>
-      <div className="geo-credit">Leaflet · U.S. Census TIGER/Line 2024</div>
     </div>
   )
 }

@@ -1,10 +1,19 @@
 # Norvak Auto
 
-**Norvak Labs · Prototipo 0.2.0 · Winter Haven, Florida**
+**Norvak Labs · Prototipo 0.3.0 · Winter Haven, Florida**
 
 [GitHub privado](https://github.com/Chepot87/Norvak-Auto) · Sin publicación en Cloudflare · [Versión original de Kira](https://github.com/Chepot87/Norvak-Auto/tree/6485daec128ee42f29056226ab87abd03d040ea6)
 
 Aplicación bilingüe de demostración. Los perfiles, pines de proveedores, credenciales, precios, horarios y contactos son ficticios. No se realiza ninguna llamada, no se despacha asistencia y no se procesa dinero. Los cambios viven en la pestaña actual y se pierden al recargar. Usa datos ficticios.
+
+## Mapa de Winter Haven
+
+La vista de calles usa [OpenFreeMap](https://openfreemap.org/) con datos de [OpenStreetMap](https://www.openstreetmap.org/copyright) y el esquema de [OpenMapTiles](https://openmaptiles.org/). El mapa tiene un estilo propio para día y noche. Los precios y las ubicaciones de los mecánicos son ejemplos. No uses estos pines para dirigirte a un taller.
+
+- **Ubicarme** solicita la ubicación una sola vez al pulsar el botón. **Quitar** borra la referencia.
+- **Marcar punto** permite tocar o desplazar el mapa hasta donde está el vehículo. Confirma con **Usar punto** para sustituir el ZIP o el GPS y ordenar las tarjetas por distancia en línea recta. Puedes cancelar con la X o con Escape.
+- **Ampliar mapa** muestra más espacio para explorar. Usa los botones de zoom o dos dedos para ver las calles. **Centrar resultados** recupera la vista de todos los perfiles filtrados.
+- La demo cubre Winter Haven. Si no hay conexión, el navegador no admite WebGL 2 o el proveedor falla, se muestra un mapa local de menor detalle. Pulsa **Local** para volver a intentar la conexión. Al recuperarse la red la app también reintenta automáticamente.
 
 ## Recorridos
 
@@ -21,7 +30,7 @@ npm ci
 npm run dev
 ```
 
-Para generar la demo portátil, ejecuta `npm run demo` y abre `dist/Norvak-Auto-v0.2.0.html` en el navegador. El mapa viene incluido. Si el navegador restringe la ubicación en archivos locales, usa un ZIP o prueba desde localhost.
+Para generar la demo portátil, ejecuta `npm run demo` y abre `dist/Norvak-Auto-v0.3.0.html` en el navegador. El archivo incluye la app y el mapa local. El detalle de calles en línea requiere Internet y WebGL 2. Si el navegador restringe la ubicación al abrir el archivo, usa **Marcar punto** o un ZIP. En la web prueba el GPS desde HTTPS o localhost.
 
 Para reproducir las pruebas de interfaz
 
@@ -30,7 +39,7 @@ npx playwright install chromium
 npm test
 ```
 
-Playwright compila con Vite y prueba Chromium en dos tamaños de pantalla. Puedes definir `CHROMIUM_PATH` para usar un ejecutable local. El proyecto transpila TSX sin ejecutar una validación de tipos. El paquete JS incluye la cartografía local para poder funcionar sin conexión.
+Playwright compila con Vite y prueba Chromium en dos tamaños de pantalla. Puedes definir `CHROMIUM_PATH` para usar un ejecutable local. El proyecto transpila TSX sin ejecutar una validación de tipos. Las pruebas de interfaz interceptan el servicio externo para que la suite sea reproducible. Para comprobar la integración en vivo, abre la demo con Internet y confirma los créditos de OpenFreeMap. Acércate hasta leer un nombre de calle. Cambia de tema y marca un punto. Al desconectar la red, verifica el crédito del Censo. Al reconectar, comprueba que vuelve la cartografía en línea y se conserva la selección.
 
 ## Cómo funciona
 
@@ -40,9 +49,13 @@ Playwright compila con Vite y prueba Chromium en dos tamaños de pantalla. Puede
 - `src/location.js` incluye puntos de referencia aproximados para los ZIP 33880, 33881 y 33884. La búsqueda por ZIP usa las zonas declaradas de cada proveedor. La búsqueda GPS calcula distancias locales con un radio móvil de prueba de 15 millas. La ubicación se solicita solo cuando se pulsa el botón y la app la procesa en memoria. No hay geocodificación, rutas ni tiempos de viaje reales.
 - No hay cuentas ni sincronización entre dispositivos. La prevención de solapamientos solo funciona dentro de una sesión. Antes de aceptar reservas reales se necesitan acceso por rol, validación de proveedores y control transaccional en el servidor.
 
-## Cartografía
+## Cartografía y ubicación
 
-Leaflet dibuja un recorte simplificado de las capas de Polk County del U.S. Census Bureau, TIGER/Line 2024. Los rótulos son de referencia. La geometría se incluye con el proyecto y no requiere peticiones a servidores de mapas. No usar para navegación.
+Leaflet mantiene la cámara, los gestos y los botones de los perfiles. MapLibre GL JS se carga bajo demanda en la compilación web y dibuja las calles con el estilo de `src/map/streetStyle.js`. `src/map/useStreetMap.js` sincroniza las dos vistas y activa el respaldo. La demo en un solo HTML incluye ambas bibliotecas. El servidor público de OpenFreeMap no requiere una clave. Revisa las condiciones y la disponibilidad del servicio antes de lanzar el producto.
+
+La aplicación mantiene las coordenadas del GPS o del punto marcado en memoria. Las solicitudes a `tiles.openfreemap.org` incluyen los índices de las áreas visibles y los recursos para los rótulos. El proveedor puede inferir la zona consultada y recibe la IP del cliente. La app no incluye las coordenadas GPS exactas, los datos del vehículo ni las solicitudes de cita en esas peticiones.
+
+Para el respaldo, Leaflet dibuja un recorte simplificado de las capas de Polk County del U.S. Census Bureau, TIGER/Line 2024. Los rótulos son de referencia. La geometría se incluye con el proyecto y no requiere peticiones a servidores de mapas. No usar para navegación.
 
 - [Carreteras y calles](https://www2.census.gov/geo/tiger/TIGER2024/ROADS/tl_2024_12105_roads.zip)
 - [Cuerpos de agua](https://www2.census.gov/geo/tiger/TIGER2024/AREAWATER/tl_2024_12105_areawater.zip)

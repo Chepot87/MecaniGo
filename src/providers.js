@@ -115,7 +115,7 @@ export const providers = [
     zip: '33880',
     addressEn: 'Downtown · Winter Haven, FL',
     addressEs: 'Centro · Winter Haven, FL',
-    point: [28.0288, -81.721],
+    point: [28.0282, -81.7304],
     rating: 4.9,
     reviewsCount: 51,
     aseVerified: true,
