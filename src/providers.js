@@ -145,6 +145,7 @@ export const sampleAppointments = (today) => [
     timeSlot: '09:30 AM',
     status: 'confirmed',
     notes: 'Squeaking sound when braking.',
+    notesEs: 'Chirrido al frenar.',
   },
   {
     id: 'apt-102',
@@ -157,6 +158,7 @@ export const sampleAppointments = (today) => [
     timeSlot: '01:00 PM',
     status: 'pending',
     notes: 'Check engine light turned on yesterday.',
+    notesEs: 'La luz de revisión del motor se encendió ayer.',
   },
   {
     id: 'apt-103',
@@ -169,6 +171,7 @@ export const sampleAppointments = (today) => [
     timeSlot: '08:00 AM',
     status: 'confirmed',
     notes: 'Car won’t start in driveway.',
+    notesEs: 'El auto no arranca en la entrada de la casa.',
   },
   {
     id: 'apt-104',
@@ -181,5 +184,6 @@ export const sampleAppointments = (today) => [
     timeSlot: '11:00 AM',
     status: 'confirmed',
     notes: 'AC blowing warm air.',
+    notesEs: 'El aire acondicionado expulsa aire caliente.',
   },
 ]

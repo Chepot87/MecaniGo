@@ -1,8 +1,8 @@
-# Norvak Auto
+# PitLinks by Norvak
 
-**Norvak Labs · Prototipo 0.3.0 · Winter Haven, Florida**
+**Norvak Labs · Prototipo 0.3.1 · Winter Haven, Florida**
 
-[GitHub privado](https://github.com/Chepot87/Norvak-Auto) · Sin publicación en Cloudflare · [Versión original de Kira](https://github.com/Chepot87/Norvak-Auto/tree/6485daec128ee42f29056226ab87abd03d040ea6)
+[GitHub público](https://github.com/Chepot87/Norvak-Auto) · [Cloudflare Pages](https://pitlinks-by-norvak.pages.dev) · [Versión original de Kira](https://github.com/Chepot87/Norvak-Auto/tree/6485daec128ee42f29056226ab87abd03d040ea6)
 
 Aplicación bilingüe de demostración. Los perfiles, pines de proveedores, credenciales, precios, horarios y contactos son ficticios. No se realiza ninguna llamada, no se despacha asistencia y no se procesa dinero. Los cambios viven en la pestaña actual y se pierden al recargar. Usa datos ficticios.
 
@@ -30,7 +30,7 @@ npm ci
 npm run dev
 ```
 
-Para generar la demo portátil, ejecuta `npm run demo` y abre `dist/Norvak-Auto-v0.3.0.html` en el navegador. El archivo incluye la app y el mapa local. El detalle de calles en línea requiere Internet y WebGL 2. Si el navegador restringe la ubicación al abrir el archivo, usa **Marcar punto** o un ZIP. En la web prueba el GPS desde HTTPS o localhost.
+Para generar la demo portátil, ejecuta `npm run demo` y abre `dist/Norvak-Auto-v0.3.1.html` en el navegador. El archivo incluye la app y el mapa local. El detalle de calles en línea requiere Internet y WebGL 2. Si el navegador restringe la ubicación al abrir el archivo, usa **Marcar punto** o un ZIP. En la web prueba el GPS desde HTTPS o localhost.
 
 Para reproducir las pruebas de interfaz
 
@@ -44,7 +44,7 @@ Playwright compila con Vite y prueba Chromium en dos tamaños de pantalla. Puede
 ## Cómo funciona
 
 - `src/App.tsx` mantiene el estado compartido de la sesión. `src/Contact.jsx` simula contactos sin enviar datos. Los perfiles y textos se encuentran en `src/providers.js` y `src/translations.js`.
-- `src/schedule.js` calcula siete fechas en la zona America/New_York. El prototipo supone un recurso por proveedor, inicios cada 90 minutos entre las 8 a. m. y las 5:30 p. m., cierre de agenda a las 7 p. m. y 30 minutos adicionales por servicio móvil. Las duraciones son ejemplos, no estimaciones comerciales.
+- `src/schedule.js` calcula siete fechas en la zona America/New_York. El prototipo supone un recurso por proveedor, inicios a las horas indicadas entre las 8 a. m. y las 5:30 p. m., cierre de agenda a las 7 p. m. y 30 minutos adicionales por servicio móvil. Las duraciones son ejemplos, no estimaciones comerciales.
 - Las solicitudes pendientes y aceptadas ocupan el intervalo completo. El calendario no permite inicios pasados. Se recalcula la disponibilidad antes de solicitar. Los cambios de estado del portal son controles de demostración.
 - `src/location.js` incluye puntos de referencia aproximados para los ZIP 33880, 33881 y 33884. La búsqueda por ZIP usa las zonas declaradas de cada proveedor. La búsqueda GPS calcula distancias locales con un radio móvil de prueba de 15 millas. La ubicación se solicita solo cuando se pulsa el botón y la app la procesa en memoria. No hay geocodificación, rutas ni tiempos de viaje reales.
 - No hay cuentas ni sincronización entre dispositivos. La prevención de solapamientos solo funciona dentro de una sesión. Antes de aceptar reservas reales se necesitan acceso por rol, validación de proveedores y control transaccional en el servidor.

@@ -42,6 +42,8 @@ import {
   slotState,
   manualKey,
   managerState,
+  managerAppointment,
+  formatDate,
   duration,
 } from './schedule'
 
@@ -59,7 +61,13 @@ export default function App() {
     providers.map((m) => ({ ...m, pauseDate: m.id === 'm5' ? clock.today : null })),
   )
   const [appointments, setAppointments] = useState(() => sampleAppointments(clock.today))
-  const [manual, setManual] = useState(() => ({ [manualKey('m1', DATES[1].id, '11:00 AM')]: true }))
+  const [manual, setManual] = useState(() => Object.fromEntries([
+    ['m1', '11:00 AM'],
+    ['m2', '09:30 AM'],
+    ['m3', '08:00 AM'],
+    ['m4', '08:00 AM'], ['m4', '09:30 AM'],
+    ['m5', '09:30 AM'], ['m5', '11:00 AM'],
+  ].map(([id, slot]) => [manualKey(id, DATES[1].id, slot), true])))
   const state = { appointments, manual, clock }
   const [zipFilter, setZipFilter] = useState('')
   const [position, setPosition] = useState(null)
@@ -93,7 +101,7 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.lang = lang
-    document.title = es ? 'Norvak Auto · Prototipo' : 'Norvak Auto · Prototype'
+    document.title = es ? 'PitLinks by Norvak · Prototipo' : 'PitLinks by Norvak · Prototype'
   }, [lang])
   useEffect(() => {
     const tick = () =>
@@ -279,6 +287,7 @@ export default function App() {
     const key = manualKey(id, day, slot)
     setManual((prev) => ({ ...prev, [key]: !prev[key] }))
   }
+  const managerService = activeMechanic.service
   const todayApptsCount = mechanicAppointments.filter(
     (a) => a.dateId === clock.today && a.status !== 'declined',
   ).length
@@ -308,11 +317,11 @@ export default function App() {
                 darkMode ? 'bg-cyan-400 text-slate-950' : 'bg-sky-500 text-white'
               }`}
             >
-              NA
+              PL
             </div>
             <div className="leading-tight">
               <div className="font-bold tracking-tight text-sm sm:text-base flex items-center gap-2">
-                <span>Norvak Auto</span>
+                <span>PitLinks</span>
                 <span
                   className={`hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wide border ${
                     darkMode
@@ -325,9 +334,9 @@ export default function App() {
               </div>
               <p className={`text-[11px] ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
                 <span className="lg:hidden">
-                  {es ? 'Demo · Perfiles ficticios' : 'Demo · Fictional profiles'}
+                  {t.brandSub} · by Norvak
                 </span>
-                <span className="hidden lg:inline">by Norvak Labs</span>
+                <span className="hidden lg:inline">by Norvak</span>
               </p>
             </div>
           </div>
@@ -448,7 +457,6 @@ export default function App() {
                   onClick={() => {
                     setUrgent(true)
                     setChipAvailToday(false)
-                    setFiltersOpen(false)
                   }}
                 >
                   <Zap size={16} />
@@ -460,11 +468,11 @@ export default function App() {
                 </button>
               </div>
             </div>
-            {urgent && (
-              <p className="text-sm font-medium text-sky-800 dark:text-sky-200">
-                {es ? 'Disponibles ahora · Contacto simulado' : 'Available now · Simulated contact'}
-              </p>
-            )}
+            <p className="text-sm font-medium text-sky-800 dark:text-sky-200 min-h-5">
+              {urgent
+                ? (es ? 'Disponibles ahora · Contacto simulado' : 'Available now · Simulated contact')
+                : (es ? 'Horarios de cita · Reserva simulada' : 'Appointment times · Simulated booking')}
+            </p>
             {myAppointments.length > 0 && (
               <details
                 open
@@ -476,7 +484,7 @@ export default function App() {
                 {myAppointments.map((a) => (
                   <div key={a.id} className="flex justify-between flex-wrap gap-1 mt-2 text-xs">
                     <span>
-                      {all.find((m) => m.id === a.mechanicId).name} · {t.services[a.serviceId]} · {a.dateId} ·{' '}
+                      {all.find((m) => m.id === a.mechanicId).name} · {t.services[a.serviceId]} · {formatDate(a.dateId, lang)} ·{' '}
                       {a.timeSlot}
                     </span>
                     <strong>{t.statusLabels[a.status]}</strong>
@@ -609,11 +617,10 @@ export default function App() {
               </button>
             </div>
             <div className="filter-row" data-open={filtersOpen}>
-              {!urgent && (
-                <button aria-pressed={chipAvailToday} onClick={() => setChipAvailToday(!chipAvailToday)}>
-                  {t.availableToday}
-                </button>
-              )}
+              <button className={urgent ? 'invisible' : ''} disabled={urgent} aria-hidden={urgent || undefined}
+                aria-pressed={chipAvailToday} onClick={() => setChipAvailToday(!chipAvailToday)}>
+                {t.availableToday}
+              </button>
               <button aria-pressed={chipAse} onClick={() => setChipAse(!chipAse)}>
                 {t.aseVerified}
               </button>
@@ -623,14 +630,14 @@ export default function App() {
               <button aria-pressed={chipNear} onClick={() => setChipNear(!chipNear)}>
                 {t.under5mi}
               </button>
-              {(zipFilter ||
+              {filteredMechanics.length > 0 && (zipFilter ||
                 position ||
                 serviceFilter !== 'all' ||
                 modeFilter !== 'all' ||
                 chipAse ||
                 chipHighRating ||
                 chipNear ||
-                chipAvailToday) && <button onClick={resetFilters}>{es ? 'Limpiar' : 'Reset'}</button>}
+                chipAvailToday) && <button onClick={resetFilters}>{t.reset}</button>}
               <span
                 role="status"
                 className="hidden lg:inline ml-auto text-xs text-slate-600 dark:text-slate-300"
@@ -667,7 +674,7 @@ export default function App() {
                 (filteredMechanics.length > 1 ? 'sm:grid-cols-2' : '')
               }
             >
-              {filteredMechanics.map((m) => {
+              {filteredMechanics.map((m, index) => {
                 const isHovered = hoveredMechanicId === m.id
                 const nextSlots = m.avail.first?.slots.slice(0, 2) || []
                 const available = urgent || m.avail.today
@@ -688,7 +695,8 @@ export default function App() {
                     key={m.id}
                     onMouseEnter={() => setHoveredMechanicId(m.id)}
                     onMouseLeave={() => setHoveredMechanicId(null)}
-                    className={`group rounded-2xl p-4 border transition-all duration-200 flex flex-col justify-between ${
+                    onClick={() => setHoveredMechanicId(m.id)}
+                    className={`group rounded-2xl p-4 border transition-all duration-200 flex flex-col justify-between ${filteredMechanics.length % 2 === 1 && index === filteredMechanics.length - 1 ? 'sm:col-span-2' : ''} ${
                       isHovered
                         ? darkMode
                           ? 'bg-[#161B22] border-cyan-400 shadow-lg shadow-cyan-500/10'
@@ -711,7 +719,7 @@ export default function App() {
                             <h3 className="font-bold text-sm sm:text-base leading-snug">{m.name}</h3>
                             <div className="flex flex-wrap items-center gap-1.5 text-xs mt-0.5">
                               <span className="flex items-center gap-0.5 font-semibold text-amber-500 tabular-nums">
-                                <Star className="w-3.5 h-3.5 fill-amber-500" /> {m.rating}
+                                <Star className="w-3.5 h-3.5 fill-amber-500" /> {m.rating.toFixed(1)}
                               </span>
                               <span className={darkMode ? 'text-slate-500' : 'text-slate-400'}>
                                 ({m.reviewsCount})
@@ -811,7 +819,7 @@ export default function App() {
                       )}
                     </div>
                     {urgent ? (
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-2 gap-2 mt-auto">
                         <button className="primary" onClick={() => setContact({ id: m.id, channel: 'call' })}>
                           <Phone size={15} />
                           {es ? 'Llamar' : 'Call'}
@@ -825,7 +833,7 @@ export default function App() {
                         </button>
                       </div>
                     ) : (
-                      <button className="primary w-full" onClick={() => openMechanicProfile(m)}>
+                      <button className="primary w-full mt-auto" onClick={(e) => { e.stopPropagation(); openMechanicProfile(m) }}>
                         {t.viewProfile}
                         <ChevronRight size={15} />
                       </button>
@@ -929,7 +937,7 @@ export default function App() {
               { label: t.kpiToday, value: todayApptsCount, icon: Calendar, color: 'text-sky-500' },
               { label: t.kpiRevenue, value: `$${estRevenue}`, icon: DollarSign, color: 'text-emerald-500' },
               { label: t.kpiPending, value: pendingCount, icon: AlertCircle, color: 'text-amber-500' },
-              { label: t.kpiRating, value: activeMechanic.rating, icon: Star, color: 'text-amber-500' },
+              { label: t.kpiRating, value: activeMechanic.rating.toFixed(1), icon: Star, color: 'text-amber-500' },
             ].map((kpi, idx) => {
               const Icon = kpi.icon
               return (
@@ -1036,7 +1044,7 @@ export default function App() {
                             {t.services[apt.serviceId] || apt.serviceId} · ${apt.price}
                           </span>
                           <span>
-                            {apt.dateId} · {apt.timeSlot}
+                            {formatDate(apt.dateId, lang)} · {apt.timeSlot}
                           </span>
                         </div>
 
@@ -1046,7 +1054,7 @@ export default function App() {
                               darkMode ? 'text-slate-400' : 'text-slate-500'
                             }`}
                           >
-                            “{apt.notes}”
+                            “{es && apt.notesEs ? apt.notesEs : apt.notes}”
                           </p>
                         )}
 
@@ -1076,17 +1084,17 @@ export default function App() {
                                   activeMechanic.mode === 'mobile' ? 'on_the_way' : 'in_service',
                                 )
                               }
-                              className="px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold transition"
+                              className="px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold transition flex items-center gap-1 border border-sky-600"
                             >
-                              {activeMechanic.mode === 'mobile' ? t.markOnWay : t.markInService}
+                              <ChevronRight size={14} /> {activeMechanic.mode === 'mobile' ? t.markOnWay : t.markInService}
                             </button>
                           )}
                           {apt.status === 'on_the_way' && (
                             <button
                               onClick={() => updateAppointmentStatus(apt.id, 'in_service')}
-                              className="px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-600 text-slate-950 text-xs font-semibold transition"
+                              className="px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-600 text-slate-950 text-xs font-semibold transition flex items-center gap-1 border border-cyan-600"
                             >
-                              {t.markInService}
+                              <ChevronRight size={14} /> {t.markInService}
                             </button>
                           )}
                           {apt.status === 'in_service' && (
@@ -1116,16 +1124,22 @@ export default function App() {
                 {t.scheduleManager}
               </h2>
               <p className={`text-xs mb-4 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-                {t.scheduleManagerDesc}
+                {t.scheduleManagerDesc} · {t.services[managerService]}
               </p>
 
+              <p className="text-xs font-semibold mb-3 text-slate-700 dark:text-slate-300">
+                {activeMechanic.avail.today ? t.availableToday : activeMechanic.isOnline ? (es ? 'Sin cupo hoy' : 'Full today') : t.pausedBadge}
+                {' · '}
+                {activeMechanic.avail.now ? (es ? 'Disponible ahora' : 'Available now') : (es ? 'No disponible ahora' : 'Unavailable now')}
+              </p>
               {/* Date Picker Pills */}
-              <div className="flex gap-1.5 overflow-x-auto pb-2 mb-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 mb-3">
                 {DATES.map((d) => (
                   <button
                     key={d.id}
+                    aria-pressed={scheduleDate === d.id}
                     onClick={() => setScheduleDate(d.id)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 border transition ${
+                    className={`px-2 py-2 rounded-xl text-xs font-semibold whitespace-nowrap border transition ${
                       scheduleDate === d.id
                         ? darkMode
                           ? 'bg-cyan-400 text-slate-950 border-cyan-400'
@@ -1143,25 +1157,30 @@ export default function App() {
               {/* Slot Grid */}
               <div className="grid grid-cols-2 gap-2">
                 {TIME_SLOTS.map((slot) => {
-                  const state = managerState(activeMechanic, scheduleDate, slot, { appointments, manual })
+                  const status = managerState(activeMechanic, scheduleDate, slot, managerService, state)
+                  const conflict = managerAppointment(activeMechanic, scheduleDate, slot, managerService, state)
+                  const ownsBlock = !!manual[manualKey(activeMechanic.id, scheduleDate, slot)]
                   return (
                     <button
                       key={slot}
-                      disabled={state === 'booked'}
+                      disabled={!!status && !(status === 'manual' && ownsBlock)}
                       onClick={() => toggleManualBlock(activeMechanic.id, scheduleDate, slot)}
                       className={`py-2.5 px-3 rounded-xl text-xs font-semibold tabular-nums border flex items-center justify-between transition ${
-                        state === 'booked'
-                          ? 'bg-slate-200/70 dark:bg-slate-800/60 border-slate-300 dark:border-slate-700 text-slate-400 line-through cursor-not-allowed'
-                          : state === 'manual'
+                        status === 'booked'
+                          ? 'bg-slate-200/70 dark:bg-slate-800/60 border-slate-300 dark:border-slate-700 text-slate-400 cursor-not-allowed'
+                          : status === 'manual'
                             ? 'bg-amber-500/15 border-amber-500/40 text-amber-600 dark:text-amber-400'
-                            : darkMode
+                            : status
+                              ? 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 cursor-not-allowed'
+                              : darkMode
                               ? 'bg-slate-900 border-slate-700 text-emerald-400 hover:border-amber-400'
                               : 'bg-emerald-50/70 border-emerald-200 text-emerald-700 hover:border-amber-400'
                       }`}
                     >
-                      <span>{slot}</span>
-                      <span className="text-[10px] uppercase">
-                        {state === 'booked' ? t.booked : state === 'manual' ? t.blocked : 'OK'}
+                      <span className={status === 'booked' ? 'line-through' : ''}>{slot}</span>
+                      <span className="text-[10px] uppercase text-right">
+                        {status ? busyLabels[status] : 'OK'}
+                        {conflict && <span className="block normal-case font-normal">{es ? 'Cita' : 'Appt'} · {conflict.timeSlot}</span>}
                       </span>
                     </button>
                   )
@@ -1209,7 +1228,7 @@ export default function App() {
             tabIndex={-1}
             aria-modal="true"
             aria-labelledby="profile-heading"
-            className={`w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border shadow-2xl ${
+            className={`w-full sm:max-w-2xl max-h-[92dvh] overflow-y-auto booking-scroll rounded-t-3xl sm:rounded-3xl border shadow-2xl ${
               darkMode
                 ? 'bg-[#161B22] border-slate-700 text-slate-100'
                 : 'bg-white border-slate-200 text-slate-900'
@@ -1276,7 +1295,7 @@ export default function App() {
                   <div className="flex justify-between">
                     <span className="text-slate-500">{es ? 'Fecha / Hora' : 'Date / Time'}</span>
                     <span className="font-bold">
-                      {receipt.dateId} · {receipt.timeSlot}
+                      {formatDate(receipt.dateId, lang)} · {receipt.timeSlot}
                     </span>
                   </div>
                 </div>
@@ -1309,7 +1328,7 @@ export default function App() {
               </div>
             ) : (
               /* Profile + Booking Form */
-              <div className="p-5 sm:p-6 space-y-6">
+              <div className="p-5 sm:p-6 pb-10 sm:pb-10 space-y-6">
                 {/* Bio & Ratings */}
                 <div>
                   <p
@@ -1330,7 +1349,7 @@ export default function App() {
                         }`}
                       >
                         <p className="text-[11px] text-slate-500">{r.label}</p>
-                        <p className="font-bold text-sm tabular-nums text-amber-500">★ {r.val}</p>
+                        <p className="font-bold text-sm tabular-nums text-amber-500">★ {r.val.toFixed(1)}</p>
                       </div>
                     ))}
                   </div>
@@ -1377,7 +1396,7 @@ export default function App() {
                     {t.selectDate} · {duration(selectedMechanic, bookingServiceId)} min{' '}
                     {selectedMechanic.mode === 'mobile' && (es ? 'con traslado' : 'including travel')}
                   </h3>
-                  <div className="flex gap-2 overflow-x-auto pb-1">
+                  <div className="flex gap-2 overflow-x-auto pb-2 booking-scroll">
                     {DATES.map((d) => (
                       <button
                         key={d.id}
@@ -1527,8 +1546,8 @@ export default function App() {
             <p className={`text-xs font-medium ${darkMode ? 'text-slate-300' : 'text-slate-700'}`}>
               {t.legalNotice}
             </p>
-            <p className={`text-[11px] ${darkMode ? 'text-slate-500' : 'text-slate-400'}`}>
-              © 2026 Norvak Labs · Simple. Effective. Beautiful.
+            <p className={`text-[11px] ${darkMode ? 'text-slate-400' : 'text-slate-600'}`}>
+              © 2026 PitLinks by Norvak · Simple. Effective. Beautiful.
             </p>
           </div>
           <span

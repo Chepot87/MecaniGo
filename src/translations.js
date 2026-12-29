@@ -1,6 +1,7 @@
 export const TRANSLATIONS = {
   en: {
     brandSub: 'Demo · Fictional data',
+    reset: 'Reset',
     customerView: 'Explore',
     mechanicPortal: 'Mechanic Portal',
     zipPlaceholder: 'ZIP (e.g. 33880)',
@@ -69,7 +70,7 @@ export const TRANSLATIONS = {
     },
     scheduleManager: 'Quick Schedule Block Manager',
     scheduleManagerDesc:
-      'Click any slot to manually block or unblock it. Changes reflect immediately in the Customer View calendar.',
+      'Availability for the indicated service. Tap a free slot to block it or unblock a manual hold. Reserved intervals show the original appointment time.',
     // Map
     mapTitle: 'Winter Haven, FL',
     mapLegendShop: 'Shop',
@@ -95,6 +96,7 @@ export const TRANSLATIONS = {
   },
   es: {
     brandSub: 'Demo · Datos ficticios',
+    reset: 'Limpiar',
     customerView: 'Explorar',
     mechanicPortal: 'Portal Mecánico',
     zipPlaceholder: 'ZIP (ej. 33880)',
@@ -164,7 +166,7 @@ export const TRANSLATIONS = {
     },
     scheduleManager: 'Gestor Rápido de Horarios',
     scheduleManagerDesc:
-      'Haz clic en cualquier bloque para bloquearlo o desbloquearlo manualmente. Se refleja al instante en la Vista del Cliente.',
+      'Disponibilidad para el servicio indicado. Toca un horario libre para bloquearlo o quitar un bloqueo manual. Las reservas indican la hora original de la cita.',
     // Map
     mapTitle: 'Winter Haven, FL',
     mapLegendShop: 'Taller',
@@ -186,6 +188,6 @@ export const TRANSLATIONS = {
     // Legal Disclaimer
     legalNotice:
       'Norvak Labs desarrolla únicamente la plataforma tecnológica. Norvak Labs no administra servicios mecánicos, no emplea mecánicos ni procesa pagos.',
-    legalBadge: 'Demo · Datos ficticios · Datos Simulados · Sin Backend',
+    legalBadge: 'Prototipo conceptual · Datos simulados · Sin backend',
   },
 }

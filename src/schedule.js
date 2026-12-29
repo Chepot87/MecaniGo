@@ -15,6 +15,13 @@ export function localClock(instant = new Date()) {
   return { today: [year, month, day].join('-'), minute: Number(hour) * 60 + Number(minute) }
 }
 
+export function formatDate(dateId, lang) {
+  const date = new Date(dateId + 'T12:00:00Z')
+  const format = (opts) => new Intl.DateTimeFormat(lang === 'es' ? 'es-US' : 'en-US', { timeZone: 'UTC', ...opts })
+  const day = format({ weekday: 'short' }).format(date).replace('.', '')
+  return day[0].toUpperCase() + day.slice(1) + ' · ' + format({ month: 'short', day: 'numeric' }).format(date)
+}
+
 export function calendar(today, lang) {
   const format = (opts) =>
     new Intl.DateTimeFormat(lang === 'es' ? 'es-US' : 'en-US', { timeZone: 'UTC', ...opts })
@@ -45,22 +52,27 @@ const durations = {
 export function duration(m, service) {
   return (durations[service] ?? 60) + (m.mode === 'mobile' ? 30 : 0)
 }
-const minutes = (slot) => 480 + 90 * TIME_SLOTS.indexOf(slot)
+const minutes = (slot) => {
+  const [hour, minute] = slot.split(/[: ]/)
+  return (Number(hour) % 12 + (slot.endsWith('PM') ? 12 : 0)) * 60 + Number(minute)
+}
+const blockEnd = (slot) => TIME_SLOTS.indexOf(slot) === TIME_SLOTS.length - 1 ? 19 * 60 : minutes(TIME_SLOTS[TIME_SLOTS.indexOf(slot) + 1])
 const overlaps = (start, end, otherStart, otherEnd) => start < otherEnd && otherStart < end
 export const manualKey = (id, date, slot) => [id, date, slot].join('_')
 
-// Derive occupancy from the requests. A declined job never leaves an orphaned block.
-export function occupied(m, date, start, end, { appointments, manual }) {
-  for (const a of appointments) {
-    if (a.mechanicId !== m.id || a.dateId !== date || a.status === 'declined') continue
+// A reserved interval always points to the appointment that occupies it.
+export function conflictingAppointment(m, date, start, end, { appointments }) {
+  return appointments.find((a) => {
+    if (a.mechanicId !== m.id || a.dateId !== date || a.status === 'declined') return false
     const from = minutes(a.timeSlot)
-    if (overlaps(start, end, from, from + duration(m, a.serviceId))) return 'booked'
-  }
+    return overlaps(start, end, from, from + duration(m, a.serviceId))
+  })
+}
+export function occupied(m, date, start, end, state) {
+  if (conflictingAppointment(m, date, start, end, state)) return 'booked'
   return TIME_SLOTS.some(
-    (slot) => manual[manualKey(m.id, date, slot)] && overlaps(start, end, minutes(slot), minutes(slot) + 90),
-  )
-    ? 'manual'
-    : null
+    (slot) => state.manual[manualKey(m.id, date, slot)] && overlaps(start, end, minutes(slot), blockEnd(slot)),
+  ) ? 'manual' : null
 }
 
 export function slotState(m, date, slot, service, state) {
@@ -89,9 +101,12 @@ export function canContact(m, service, state) {
   return !occupied(m, today, minute, end, state)
 }
 
-export function managerState(m, date, slot, state) {
+export function managerState(m, date, slot, service, state) {
+  return slotState(m, date, slot, service, state)
+}
+export function managerAppointment(m, date, slot, service, state) {
   const start = minutes(slot)
-  return occupied(m, date, start, start + 90, state)
+  return conflictingAppointment(m, date, start, start + duration(m, service), state)
 }
 
 export function availability(m, service, days, state) {

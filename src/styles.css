@@ -552,3 +552,12 @@ button {
     padding: 12px;
   }
 }
+
+/* Keep scrollbars subtle without hiding the ability to scroll. */
+.booking-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #94a3b8 transparent;
+}
+.dark .booking-scroll {
+  scrollbar-color: #52647b transparent;
+}
