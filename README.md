@@ -2,7 +2,7 @@
 
 **Norvak Labs · Prototipo 0.3.1 · Winter Haven, Florida**
 
-[GitHub público](https://github.com/Chepot87/Norvak-Auto) · [Cloudflare Pages](https://pitlinks-by-norvak.pages.dev) · [Versión original de Kira](https://github.com/Chepot87/Norvak-Auto/tree/6485daec128ee42f29056226ab87abd03d040ea6)
+[GitHub público](https://github.com/Chepot87/PitLinks) · [Cloudflare Pages](https://pitlinks-by-norvak.pages.dev) · [Versión original de Kira](https://github.com/Chepot87/PitLinks/tree/6485daec128ee42f29056226ab87abd03d040ea6)
 
 Aplicación bilingüe de demostración. Los perfiles, pines de proveedores, credenciales, precios, horarios y contactos son ficticios. No se realiza ninguna llamada, no se despacha asistencia y no se procesa dinero. Los cambios viven en la pestaña actual y se pierden al recargar. Usa datos ficticios.
 
