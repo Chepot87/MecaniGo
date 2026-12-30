@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 import 'leaflet/dist/leaflet.css'
 import geography from './winter-haven.json'
-import { CENTER, inArea } from '../location.js'
+import { CENTER, MAP_BOUNDS, inArea, inMapCoverage } from '../location.js'
 import { useStreetMap } from './useStreetMap'
 
 const localBounds = [
@@ -27,7 +27,6 @@ const onlineBounds = [
   [27.65, -82.12],
   [28.4, -81.33],
 ]
-
 // Labels for the Census extract. Keep the smaller labels for close zooms.
 const labels = [
   ['Winter Haven', 28.021, -81.731, 11, 'town'],
@@ -85,6 +84,8 @@ export default function WinterHavenMap({
   origin,
   onPick,
   urgent,
+  searchRequest,
+  serviceLabel,
 }) {
   const element = useRef(null)
   const [map, setMap] = useState(null)
@@ -96,8 +97,17 @@ export default function WinterHavenMap({
   const [valid, setValid] = useState(true)
   const [zoom, setZoom] = useState(12.4)
   const es = lang === 'es'
+  const wide = !!origin && !inArea(origin)
+  // Manual selection must be able to reach other regions even when the
+  // current results are in Winter Haven. ZIP data and provider coverage are
+  // independent of the online map's global extent.
+  const browsingWide = wide || picking
   const focus = () => {
     if (!map) return
+    if (wide && mechanics.length === 0) {
+      map.setView(origin, 11, { animate: false })
+      return
+    }
     const points = mechanics.map((m) => m.point)
     if (origin) points.push(origin)
     if (points.length < 2) map.setView(points[0] || CENTER, 12.8, { animate: false })
@@ -155,21 +165,21 @@ export default function WinterHavenMap({
       const size = map.getSize()
       const ratio = Math.max(size.x / 0.245, size.y / 0.225)
       const minLocalZoom = Math.ceil(Math.log2((ratio * 360) / 256) * 10) / 10
-      map.setMinZoom(online ? 10.5 : Math.max(11.6, minLocalZoom))
+      map.setMinZoom(browsingWide ? 2 : online ? 10.5 : Math.max(11.6, minLocalZoom))
     }
     resize()
     map.setMaxZoom(online ? 19 : 15.5)
-    map.setMaxBounds(online ? onlineBounds : localBounds)
+    map.setMaxBounds(browsingWide ? MAP_BOUNDS : online ? onlineBounds : localBounds)
     const observer = new ResizeObserver(resize)
     observer.observe(element.current)
     return () => observer.disconnect()
-  }, [map, online])
+  }, [map, online, browsingWide])
 
   useEffect(() => {
     if (!map || !picking) return
     const check = () => {
       const { lat, lng } = map.getCenter()
-      setValid(inArea([lat, lng]))
+      setValid(inMapCoverage([lat, lng]))
     }
     const moveToTap = ({ latlng }) => map.panTo(latlng, { animate: false })
     check()
@@ -182,7 +192,7 @@ export default function WinterHavenMap({
   function confirmPoint() {
     map.stop()
     const { lat, lng } = map.getCenter()
-    if (!inArea([lat, lng])) return
+    if (!inMapCoverage([lat, lng])) return
     setPicking(false)
     onPick([lat, lng])
   }
@@ -193,14 +203,14 @@ export default function WinterHavenMap({
   }
 
   const signature = mechanics
-    .map((m) => m.id)
+    .map((m) => `${m.id}:${m.service}:${m.price}`)
     .sort()
     .join()
   useEffect(() => {
     if (!map) return
     setPicking(false)
     focus()
-  }, [map, signature, origin])
+  }, [map, signature, origin, searchRequest])
 
   useEffect(() => {
     if (!map) return
@@ -226,7 +236,7 @@ export default function WinterHavenMap({
     <div
       className="geo-wrap"
       role="region"
-      aria-label={es ? 'Mapa de Winter Haven' : 'Winter Haven map'}
+      aria-label={wide ? (es ? 'Mapa de tu zona' : 'Map of your area') : es ? 'Mapa de Winter Haven' : 'Winter Haven map'}
       data-map={status}
       data-expanded={expanded}
       onKeyDown={(e) => {
@@ -246,6 +256,7 @@ export default function WinterHavenMap({
       {map && (
         <>
           {status === 'local' &&
+            !wide &&
             labels.map(
               ([label, lat, lng, min, kind]) =>
                 zoom >= min && (
@@ -263,21 +274,26 @@ export default function WinterHavenMap({
           )}
           {!picking &&
             mechanics.map((m) => {
+              const compact = mechanics.length > 6
               const Icon = m.mode === 'shop' ? Wrench : Truck
               return (
                 <MapPin key={m.id} map={map} point={m.point} active={activeId === m.id}>
                   <button
                     className="geo-pin"
                     data-active={activeId === m.id}
+                    data-service={m.service}
+                    data-compact={compact}
+                    data-provider-id={m.id}
                     data-offset={pinOffset(m.point)}
                     onMouseEnter={() => onHover(m.id)}
                     onMouseLeave={() => onHover(null)}
                     onFocus={() => onHover(m.id)}
                     onBlur={() => onHover(null)}
                     onClick={() => onSelect(m)}
-                    aria-label={m.name + ' · $' + m.price}
+                    aria-label={m.name + ' · $' + m.price + ' · ' + serviceLabel}
+                    title={m.name + ' · ' + serviceLabel + ' · $' + m.price + ' · ' + (es ? 'Precio de demo' : 'Demo price')}
                   >
-                    <Icon size={14} strokeWidth={2.4} />${m.price}
+                    <Icon size={14} strokeWidth={2.4} /><span className={compact ? 'sr-only' : undefined}>${m.price}</span>
                     {(urgent || m.avail.today) && <i />}
                   </button>
                 </MapPin>
@@ -378,6 +394,13 @@ export default function WinterHavenMap({
           status === 'local' ? 'Leaflet · U.S. Census TIGER/Line 2024' : es ? 'Cargando mapa' : 'Loading map'
         )}
       </div>
+      {status === 'local' && browsingWide && (
+        <p role="status" className="absolute z-[799] left-3 right-14 bottom-6 rounded-lg bg-white/95 dark:bg-slate-900/95 px-3 py-2 text-xs text-slate-700 dark:text-slate-200 shadow-sm pointer-events-none">
+          {es
+            ? 'El mapa de calles sin conexión solo incluye Winter Haven. Puedes elegir un punto, pero necesitas Internet para ver otras calles.'
+            : 'The offline street map only includes Winter Haven. You can choose a point, but you need Internet to see other streets.'}
+        </p>
+      )}
     </div>
   )
 }

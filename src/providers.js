@@ -1,5 +1,5 @@
 // Fictional sample profiles. Points are for illustration only.
-export const providers = [
+const originalProviders = [
   {
     id: 'm1',
     name: 'Apex Auto Care',
@@ -132,6 +132,79 @@ export const providers = [
     ],
   },
 ]
+
+
+// Fictional profiles only. Names, local numbers, ratings and credentials are
+// simulated. Every generated ZIP catalog is stable and contains distinct
+// service mixes; its coordinates are illustrations near the ZIP reference,
+// not verified addresses, postal polygons or actual shops.
+const catalogTemplates = [
+  { name: 'Torque District', mode: 'shop', open: true, services: { diagnostics: 79, brakes: 139, tires: 55 } },
+  { name: 'Greenline Lube', mode: 'shop', open: false, services: { diagnostics: 49, oil: 59, battery: 49 } },
+  { name: 'PitStop Tire Lab', mode: 'shop', open: true, services: { diagnostics: 59, tires: 45, battery: 55 } },
+  { name: 'Bright Spark Auto', mode: 'shop', open: false, services: { diagnostics: 89, electrical: 105, battery: 65, engine: 145 } },
+  { name: 'Wrench & Go', mode: 'mobile', open: true, services: { diagnostics: 69, oil: 79, brakes: 129, tires: 59 } },
+  { name: 'Coolshift Garage', mode: 'shop', open: false, services: { diagnostics: 72, ac: 99, engine: 119 } },
+  { name: 'Roadside Circuit', mode: 'mobile', open: true, services: { diagnostics: 62, electrical: 85, battery: 48 } },
+  { name: 'Northstar Motor Lab', mode: 'shop', open: false, services: { diagnostics: 92, brakes: 159, engine: 135, ac: 115 } },
+  { name: 'Quickbay Service', mode: 'shop', open: false, services: { diagnostics: 58, oil: 64, tires: 49 } },
+]
+const gradients = [
+  'from-rose-500 to-pink-700', 'from-lime-600 to-emerald-700', 'from-sky-500 to-indigo-700',
+  'from-violet-500 to-purple-700', 'from-teal-500 to-cyan-700', 'from-amber-500 to-orange-700',
+  'from-slate-500 to-slate-800', 'from-blue-600 to-indigo-800', 'from-pink-500 to-rose-700',
+]
+function sampleProfile(template, zip, point, id, index, name, priceOffset = 0) {
+  const mobile = template.mode === 'mobile'
+  const number = 101 + index
+  const rating = [4.8, 4.7, 4.9, 4.6, 4.8, 4.9, 4.5, 4.8, 4.7][index % 9]
+  const addressEn = mobile ? `Mobile coverage · ZIP ${zip} (demo)` : `Demo bay ${number} · ZIP ${zip} (fictional address)`
+  const addressEs = mobile ? `Servicio a domicilio · ZIP ${zip} (demo)` : `Local demo ${number} · ZIP ${zip} (dirección ficticia)`
+  return {
+    id, name, initials: name.split(/\s+/).slice(0, 2).map(word => word[0]).join(''),
+    gradient: gradients[index % 9], mode: template.mode, zip, point, addressEn, addressEs,
+    coverage: mobile ? [zip] : undefined,
+    onCall: template.open, rating, reviewsCount: 21 + index * 11,
+    aseVerified: index % 3 !== 1, insured: true,
+    bioEn: mobile
+      ? 'Fictional mobile mechanic with a simulated service area and appointment calendar.'
+      : 'Fictional neighborhood automotive shop with a simulated service menu and appointment calendar.',
+    bioEs: mobile
+      ? 'Mecánico móvil ficticio con zona de servicio y calendario de citas simulados.'
+      : 'Taller automotriz ficticio con catálogo de servicios y calendario de citas simulados.',
+    ratingsDetail: { punctuality: rating, honesty: Math.min(5, rating + .1), quality: rating },
+    servicesMenu: Object.entries(template.services).map(([id, price]) => ({ id, price: price + priceOffset })),
+  }
+}
+const localPoints = [
+  [27.9865, -81.7555], [28.0160, -81.7010], [27.9935, -81.7780],
+  [28.0380, -81.7015], [27.9775, -81.7185], [28.0365, -81.7825],
+  [28.0050, -81.6910],
+]
+export const providers = [
+  ...originalProviders,
+  ...localPoints.map((point, index) => sampleProfile(catalogTemplates[index], '33880', point,
+    'm' + (index + 6), index, catalogTemplates[index].name)),
+]
+
+export function generateZipProviders(zip, center) {
+  const seed = Number(zip)
+  const rotation = (seed % 360) * Math.PI / 180
+  const offset = (seed % 5) * 2
+  const prefix = ['Metro', 'Vista', 'Summit', 'Nova', 'Atlas', 'Harbor', 'Crest'][seed % 7]
+  return catalogTemplates.map((template, index) => {
+    const angle = rotation + index * Math.PI * 2 / catalogTemplates.length
+    // Place the nine markers in a spread-out ring around the known reference.
+    const radius = index % 2 === 0 ? .033 : .021
+    const lat = Math.max(-84.99, Math.min(84.99, center[0] + Math.sin(angle) * radius))
+    const lng = ((center[1] + Math.cos(angle) * radius / Math.max(.2, Math.cos(center[0] * Math.PI / 180)) + 540) % 360) - 180
+    const name = `${prefix} ${template.name} · ${zip}`
+    return sampleProfile(template, zip, [lat, lng], `demo-${zip}-${index}`, index, name, offset)
+  })
+}
+export function catalogProviders(catalogs) {
+  return Object.entries(catalogs).flatMap(([zip, point]) => generateZipProviders(zip, point))
+}
 
 export const sampleAppointments = (today) => [
   {

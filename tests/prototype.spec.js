@@ -16,7 +16,7 @@ test.beforeEach(async ({ page }) => {
   // Exercise the bundled map without hitting the public tile service in CI.
   await page.route('https://tiles.openfreemap.org/**', (route) => route.abort())
   await page.goto('/')
-  await expect(page.getByRole('article')).toHaveCount(5)
+  await expect(page.getByRole('article')).toHaveCount(12)
 })
 
 test('ZIP covers mobile service areas and map pin opens the filtered service', async ({ page }) => {
@@ -33,6 +33,86 @@ test('ZIP covers mobile service areas and map pin opens the filtered service', a
   await expect(button(modal(page), /08:00 AM.*Reservado/i)).toBeDisabled()
   await page.keyboard.press('Escape')
   await expect(modal(page)).toHaveCount(0)
+})
+
+test('33880 service selections update the exact matching cards, map pins and prices', async ({ page }) => {
+  const zip = page.getByRole('textbox', { name: 'ZIP' })
+  const service = page.getByRole('combobox', { name: 'Servicio' })
+  const pins = page.locator('.geo-pin')
+  await zip.fill('33880')
+  const cases = [
+    ['all', 'Todos los servicios', [49, 50, 55, 59, 62, 65, 69, 72, 79, 85, 89]],
+    ['oil', 'Cambio de Aceite', [59, 68, 72, 79]],
+    ['brakes', 'Frenos', [125, 129, 135, 139, 145]],
+    ['diagnostics', 'Diagnóstico', [49, 50, 55, 59, 62, 65, 69, 72, 79, 85, 89]],
+    ['ac', 'Aire Acondicionado', [95, 99]],
+    ['battery', 'Batería', [40, 45, 48, 49, 55, 65]],
+    ['tires', 'Neumáticos', [40, 45, 55, 59]],
+    ['engine', 'Motor', [119, 130, 145]],
+    ['electrical', 'Sistema Eléctrico', [85, 95, 105]],
+  ]
+  for (const [id, label, prices] of cases) {
+    await service.selectOption(id)
+    await expect(page.getByTestId('map-service-label')).toHaveText(label)
+    await expect(page.getByRole('article')).toHaveCount(prices.length)
+    await expect(pins).toHaveCount(prices.length)
+    await expect.poll(async () => (await pins.allTextContents()).map(s => Number(s.match(/\$(\d+)/)[1])).sort((a,b) => a-b)).toEqual(prices)
+    await expect(page.locator(`.geo-pin[data-service="${id === 'all' ? 'diagnostics' : id}"]`)).toHaveCount(prices.length)
+  }
+  await service.selectOption('oil')
+  await expect(pins).toHaveCount(4)
+  const pinSpread = () => pins.evaluateAll(nodes => {
+    const centers = nodes.map(node => {
+      const rect = node.getBoundingClientRect()
+      return rect.left + rect.width / 2
+    })
+    return Math.max(...centers) - Math.min(...centers)
+  })
+  const initialSpread = await pinSpread()
+  await button(page, 'Acercar').click()
+  await expect.poll(pinSpread).toBeGreaterThan(initialSpread * 1.35)
+  await button(page, 'Buscar').click()
+  await expect.poll(pinSpread).toBeLessThan(initialSpread * 1.2)
+  await expect(page.getByTestId('map-service-label')).toHaveText('Cambio de Aceite')
+  await expect(pins).toHaveCount(4)
+  await expect(pins.filter({ hasText: '$68' })).toHaveCount(1)
+  await expect(pins.filter({ hasText: '$72' })).toHaveCount(1)
+  if (page.viewportSize().width < 600) {
+    await expect.poll(() => page.getByTestId('search-results').evaluate(el => el.getBoundingClientRect().top)).toBeLessThan(180)
+  }
+  await page.getByTestId('language-toggle').click()
+  await expect(page.getByTestId('map-service-label')).toHaveText('Oil Change')
+  await expect(button(page, 'Search')).toBeEnabled()
+  await expect(pins.first()).toHaveAttribute('aria-label', /Oil Change/)
+})
+
+test('Search validates ZIPs and works for GPS and fictional ZIP catalogs on a narrow phone', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 850 })
+  const zip = page.getByRole('textbox', { name: 'ZIP' })
+  const service = page.getByRole('combobox', { name: 'Servicio' })
+  await zip.fill('006')
+  await expect(button(page, 'Buscar')).toBeDisabled()
+  await zip.fill('99999')
+  await expect(page.getByText(/No encontramos el ZIP/)).toBeVisible()
+  await expect(button(page, 'Buscar')).toBeDisabled()
+  await context.grantPermissions(['geolocation'])
+  await context.setGeolocation({ latitude: 28.008, longitude: -81.738 })
+  await button(page, 'Ubicarme').click()
+  await expect(button(page, 'Quitar')).toBeVisible()
+  await service.selectOption('oil')
+  await expect(button(page, 'Buscar')).toBeEnabled()
+  await button(page, 'Buscar').click()
+  await expect(page.locator('.geo-pin[data-service="oil"]')).toHaveCount(4)
+  await expect(page.getByRole('article')).toHaveCount(4)
+  await expect(page.getByTestId('search-results')).toContainText('Cerca de tu ubicación')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await zip.fill('00604')
+  await expect(button(page, 'Buscar')).toBeEnabled()
+  await button(page, 'Buscar').click()
+  await expect(page.getByRole('article')).toHaveCount(3)
+  await expect(page.locator('.geo-pin')).toHaveCount(3)
+  await expect(page.getByTestId('search-results')).toContainText('ZIP 00604')
+  for (const c of await page.getByRole('article').all()) await expect(c).toContainText('ZIP 00604')
 })
 
 test('language, theme, ZIP and map survive interaction', async ({ page }) => {
@@ -112,9 +192,10 @@ test('paused provider has no available slots today, but accepts future dates', a
 test('urgent contact is local only and lands in the selected portal', async ({ page }) => {
   await at(page, '21:15')
   await page.reload()
+  await page.getByRole('textbox', { name: 'ZIP' }).fill('33881')
   await button(page, 'Ayuda ahora').click()
   await expect(page.getByRole('article')).toHaveCount(1)
-  await expect(button(page, 'Llamar')).toBeInViewport()
+  await expect(button(page, 'Llamar')).toBeVisible()
   await button(page, 'Llamar').click()
   await button(page, 'Simular llamada').click()
   await button(page, 'Volver a resultados').click()
@@ -130,7 +211,7 @@ test('urgent contact is local only and lands in the selected portal', async ({ p
   await explore(page)
   await expect(page.getByRole('article')).toHaveCount(0)
   await button(page, 'Ver otras fechas').click()
-  await expect(page.getByRole('article')).toHaveCount(5)
+  await expect(page.getByRole('article')).toHaveCount(2)
 })
 
 test('mock location sorts by distance and permits fallback to ZIP', async ({ page, context }) => {
@@ -140,12 +221,24 @@ test('mock location sorts by distance and permits fallback to ZIP', async ({ pag
   await expect(button(page, 'Quitar')).toBeVisible()
   await expect(page.getByRole('article').first()).toContainText('Polk Wrench Express')
   await button(page, 'Quitar').click()
-  await context.setGeolocation({ latitude: 44, longitude: -80 })
+  // v0.5.0: GPS outside Winter Haven is accepted; map covers the area,
+  // mechanic availability does not (yet), and the UI says so.
+  await context.setGeolocation({ latitude: 18.4274, longitude: -67.1541 })
   await button(page, 'Ubicarme').click()
-  await expect(page.getByText(/fuera del mapa/)).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Mecánicos cerca de tu ubicación' })).toBeVisible()
+  await expect(page.getByText(/Todavía no hay mecánicos en PitLinks cerca de tu ubicación/)).toBeVisible()
+  await expect(page.getByRole('article')).toHaveCount(0)
+  await expect(page.locator('.geo-pin')).toHaveCount(0)
+  await expect(page.locator('.geo-origin')).toBeVisible()
+  await button(page, 'Ayuda ahora').click()
+  await expect(page.getByText(/Todavía no hay mecánicos en PitLinks cerca de tu ubicación/)).toBeVisible()
+  await page.getByTestId('language-toggle').click()
+  await expect(page.getByText(/No PitLinks mechanics near your location yet/)).toBeVisible()
+  await page.getByTestId('language-toggle').click()
+  await button(page, 'Planificar cita').click()
   await button(page, '33880').click()
-  await expect(page.getByText(/fuera del mapa/)).toHaveCount(0)
-  await expect(page.getByRole('article')).toHaveCount(4)
+  await expect(page.getByText(/Todavía no hay mecánicos/)).toHaveCount(0)
+  await expect(page.getByRole('article')).toHaveCount(11)
 })
 
 test('busy now excludes the mechanic even with later slots', async ({ page }) => {
@@ -216,7 +309,7 @@ test('a manual pin replaces the ZIP and orders results from the chosen point', a
   await button(page, 'Usar punto').click()
   await expect(page.getByRole('textbox', { name: 'ZIP' })).toHaveValue('')
   await expect(page.locator('.geo-origin')).toBeVisible()
-  await expect(page.getByRole('article')).toHaveCount(5)
+  await expect(page.getByRole('article')).toHaveCount(12)
   await expect(page.getByRole('article').first()).toContainText('Polk Wrench Express')
   await expect(page.getByRole('article').first()).toContainText('0.0 mi')
   await expect(page.getByText(/desde el punto marcado/)).toBeVisible()
@@ -244,14 +337,14 @@ test('location that resolves too late never overwrites the manual pin', async ({
   await expect(page.getByRole('article')).toHaveCount(2)
 })
 
-test('expanded map keeps all five prices inside a narrow screen', async ({ page }) => {
+test('expanded map keeps all twelve compact markers inside a narrow screen', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 890 })
   await expect(page.locator('.geo-wrap')).toHaveAttribute('data-map', 'local')
   await button(page, 'Ampliar mapa').click()
   await button(page, 'Centrar resultados').click()
   const box = await page.locator('.geo-wrap').boundingBox()
   const pins = await page.locator('.geo-pin').all()
-  expect(pins).toHaveLength(5)
+  expect(pins).toHaveLength(12)
   for (const pin of pins) {
     const marker = await pin.boundingBox()
     expect(marker.x).toBeGreaterThan(box.x)
@@ -319,9 +412,9 @@ test('v0.4 default distance, fictional cards and coverage', async ({ page }) => 
   expect(distances).toEqual([...distances].sort((a,b) => a-b))
   for (const item of await cards.all()) await expect(item).toContainText('Demo · Ficticio')
   await expect(carlos(page)).toContainText('Atiende 33880 · 33881 · 33884')
-  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', 'https://pitlinks-by-norvak.pages.dev/og-cover.jpg')
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', 'https://pitlinks-by-norvak.pages.dev/og-cover.png')
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow')
-  const size = await page.evaluate(async () => { const img = new Image(); img.src = '/og-cover.jpg'; await img.decode(); return [img.naturalWidth,img.naturalHeight] })
+  const size = await page.evaluate(async () => { const img = new Image(); img.src = '/og-cover.png'; await img.decode(); return [img.naturalWidth,img.naturalHeight] })
   expect(size).toEqual([1200,630])
 })
 
@@ -369,4 +462,171 @@ test('v0.4 estimate changes by vehicle and service; WhatsApp is simulated', asyn
   await portal(page)
   await expect(page.getByText('WhatsApp simulado')).toBeVisible()
   await expect(page.locator('a[href*="wa.me"],a[href^="tel:"]')).toHaveCount(0)
+})
+
+test('v0.5 ZIP search covers Puerto Rico incl. leading zeros and 00604', async ({ page }) => {
+  const zip = page.getByRole('textbox', { name: 'ZIP' })
+  await zip.fill('00603')
+  await expect(zip).toHaveValue('00603')
+  await expect(page.getByRole('heading', { name: 'Mecánicos cerca de 00603' })).toBeVisible()
+  await expect(page.getByRole('article')).toHaveCount(9)
+  const firstIds = await page.locator('.geo-pin').evaluateAll(nodes => nodes.map(n => n.dataset.providerId))
+  for (const c of await page.getByRole('article').all()) await expect(c).toContainText('ZIP 00603')
+  await expect(page.locator('.geo-origin')).toBeVisible()
+  // 00604 has no Census ZCTA; GeoNames supplement resolves it.
+  await zip.fill('00604')
+  await expect(page.getByRole('heading', { name: 'Mecánicos cerca de 00604' })).toBeVisible()
+  await expect(page.getByRole('article')).toHaveCount(9)
+  const nextIds = await page.locator('.geo-pin').evaluateAll(nodes => nodes.map(n => n.dataset.providerId))
+  expect(nextIds.every(id => !firstIds.includes(id))).toBe(true)
+  await page.getByTestId('language-toggle').click()
+  await expect(page.getByTestId('search-results')).toContainText('9 mechanics found')
+})
+
+test('v0.5 ZIP search covers other states; unknown ZIP offers GPS/pin', async ({ page }) => {
+  const zip = page.getByRole('textbox', { name: 'ZIP' })
+  await zip.fill('90210')
+  await expect(page.getByRole('heading', { name: 'Mecánicos cerca de 90210' })).toBeVisible()
+  await expect(page.getByRole('article')).toHaveCount(9)
+  await zip.fill('99999')
+  await expect(page.getByText(/No encontramos el ZIP 99999/)).toBeVisible()
+  await zip.fill('33880')
+  await expect(page.getByRole('article')).toHaveCount(11)
+})
+
+test('remote manual pin and GPS use the same availability rules', async ({ page }) => {
+  await button(page, 'Marcar punto').click()
+  // The map can be zoomed out of Winter Haven from the default view.
+  await expect(button(page, 'Alejar')).toBeEnabled()
+  await button(page, 'Alejar').click()
+  await page.keyboard.press('Escape')
+  await page.getByRole('textbox', { name: 'ZIP' }).fill('00604')
+  await expect(page.getByRole('heading', { name: 'Mecánicos cerca de 00604' })).toBeVisible()
+  await button(page, 'Marcar punto').click()
+  await button(page, 'Usar punto').click()
+  await expect(page.getByRole('heading', { name: 'Mecánicos cerca del punto marcado' })).toBeVisible()
+  await expect(page.getByRole('article')).toHaveCount(9)
+  await expect(page.locator('.geo-pin')).toHaveCount(9)
+  await expect(page.locator('.geo-origin')).toBeVisible()
+  await expect(page.getByText(/El mapa de calles sin conexión solo incluye Winter Haven/)).toBeVisible()
+  await button(page, 'Quitar').click()
+  await expect(page.getByRole('article')).toHaveCount(12)
+})
+
+test('ZIP search never uses stale coordinates during a slow lookup', async ({ page }) => {
+  const zip = page.getByRole('textbox', { name: 'ZIP' })
+  await zip.fill('00604')
+  await expect(page.locator('.geo-origin')).toBeVisible()
+  let release
+  const gate = new Promise(resolve => { release = resolve })
+  let started
+  const requestStarted = new Promise(resolve => { started = resolve })
+  await page.route('**/data/zip/9.json', async route => {
+    started()
+    await gate
+    await route.continue()
+  })
+  try {
+    await zip.fill('90210')
+    await requestStarted
+    await expect(page.getByText('Buscando ZIP…')).toBeVisible()
+    await expect(page.locator('.geo-origin')).toHaveCount(0)
+    await expect(page.getByRole('article')).toHaveCount(0)
+    await zip.fill('33880')
+    await expect(page.getByRole('article')).toHaveCount(11)
+  } finally {
+    release()
+  }
+  await expect(page.getByRole('heading', { name: 'Mecánicos cerca de 33880' })).toBeVisible()
+  await expect(page.getByRole('article')).toHaveCount(11)
+})
+
+test('incomplete ZIP and local service filters give distinct messages', async ({ page }) => {
+  const zip = page.getByRole('textbox', { name: 'ZIP' })
+  await zip.fill('006')
+  await expect(page.getByText('Escribe los 5 dígitos del ZIP.')).toBeVisible()
+  await expect(page.getByRole('article')).toHaveCount(0)
+  await zip.fill('33884')
+  await page.getByRole('combobox', { name: 'Servicio' }).selectOption('tires')
+  await expect(page.getByText(/Sin resultados con esos filtros/)).toBeVisible()
+  await expect(page.getByText(/Todavía no hay mecánicos en PitLinks/)).toHaveCount(0)
+  await button(page, 'Limpiar filtros').click()
+  await expect(page.getByRole('article')).toHaveCount(12)
+})
+
+test('western Alaska ZIP retains its map reference outside the old bounds', async ({ page }) => {
+  await page.getByRole('textbox', { name: 'ZIP' }).fill('99546')
+  await expect(page.getByRole('heading', { name: 'Mecánicos cerca de 99546' })).toBeVisible()
+  await expect(page.getByRole('article')).toHaveCount(9)
+  const point = page.locator('.geo-origin')
+  const map = page.locator('.geo-map')
+  await expect(point).toBeVisible()
+  const [p, m] = await Promise.all([point.boundingBox(), map.boundingBox()])
+  expect(p.x + p.width / 2).toBeGreaterThan(m.x)
+  expect(p.x + p.width / 2).toBeLessThan(m.x + m.width)
+  expect(p.y + p.height / 2).toBeGreaterThan(m.y)
+  expect(p.y + p.height / 2).toBeLessThan(m.y + m.height)
+})
+
+
+test('official PitLinks brand stays visible across themes and languages', async ({ page }) => {
+  const header = page.locator('header')
+  const mark = page.getByTestId('brand-mark')
+  const wordmark = page.getByTestId('brand-wordmark')
+  await expect(mark).toBeVisible()
+  await expect(wordmark).toHaveAttribute('alt', 'PitLinks by Norvak')
+  await expect(wordmark).toBeVisible()
+  const lightSrc = await wordmark.getAttribute('src')
+  await expect(header.getByText(/Demo · Datos ficticios/i).first()).toBeAttached()
+  await page.getByTestId('theme-toggle').click()
+  await expect(wordmark).not.toHaveAttribute('src', lightSrc)
+  await expect(mark).toBeVisible()
+  await page.getByTestId('language-toggle').click()
+  await expect(header.getByText(/Demo · Fictional data/i).first()).toBeAttached()
+  await expect(wordmark).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  for (const img of [mark, wordmark]) {
+    expect(await img.evaluate(el => el.complete && el.naturalWidth > 0)).toBe(true)
+  }
+})
+
+test('after-hours physical tire shops still appear and mobile map stays above results', async ({ page }) => {
+  await at(page, '22:15')
+  await page.reload()
+  await page.getByRole('textbox', { name: 'ZIP' }).fill('33880')
+  await page.getByRole('combobox', { name: 'Servicio' }).selectOption('tires')
+  await button(page, 'Taller Físico').click()
+  await button(page, 'Ayuda ahora').click()
+  await expect(page.getByRole('article')).toHaveCount(2)
+  await expect(page.locator('.geo-pin')).toHaveCount(2)
+  await expect(card(page, 'PitStop Tire Lab')).toContainText('24 h')
+  await button(page, 'Buscar').click()
+  if (page.viewportSize().width < 768) {
+    const map = await page.locator('.geo-wrap').boundingBox()
+    const first = await page.getByRole('article').first().boundingBox()
+    expect(map.y).toBeLessThan(first.y)
+    await expect(page.getByRole('navigation', { name: 'Navegación principal' })).toBeVisible()
+  }
+})
+
+test('generated ZIP profiles keep identities, reservations and favorites after reload', async ({ page }) => {
+  const zip = page.getByRole('textbox', { name: 'ZIP' })
+  await zip.fill('00604')
+  await expect(page.getByRole('article')).toHaveCount(9)
+  const ids = await page.locator('.geo-pin').evaluateAll(nodes => nodes.map(n => n.dataset.providerId).sort())
+  const shop = card(page, 'Torque District')
+  await shop.getByRole('button', { name: /Favorito:/ }).click()
+  await button(shop, '08:00 AM').click()
+  await expect(modal(page)).toContainText('ZIP 00604')
+  await expect(modal(page)).toContainText('dirección ficticia')
+  await button(modal(page), /Solicitar cita/).click()
+  await button(modal(page), 'Ver en Portal Mecánico').click()
+  await expect(page.getByRole('combobox')).toHaveValue('demo-00604-0')
+  await button(page, 'Aceptar').click()
+  await page.reload()
+  await zip.fill('00604')
+  await expect(page.getByRole('article')).toHaveCount(9)
+  await expect.poll(() => page.locator('.geo-pin').evaluateAll(nodes => nodes.map(n => n.dataset.providerId).sort())).toEqual(ids)
+  await expect(shop.getByRole('button', { name: /Favorito:/ })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('details')).toContainText('Confirmada')
 })
