@@ -16,7 +16,7 @@ const steps = [
   {
     icon: Compass,
     es: { title: 'Encuentra tu mecánico', text: 'Toca un punto del mapa o una ficha de los resultados. Compara precios, distancia y servicios.', tip: 'Taller Físico significa que llevas el carro. A Domicilio significa que el mecánico va a ti.' },
-    en: { title: 'Find your mechanic', text: 'Tap a pin on the map or a result card. Compare prices, distance and services.', tip: 'Physical Shop means you take your car there. Mobile Mechanic means they come to you.' },
+    en: { title: 'Find your mechanic', text: 'Tap a pin on the map or a result card. Compare prices, distance and services.', tip: 'Physical Shop means you take your car there. Mobile Mecanic means they come to you.' },
   },
   {
     icon: Calendar,
@@ -25,8 +25,8 @@ const steps = [
   },
   {
     icon: Zap,
-    es: { title: '¿Necesitas ayuda ahora?', text: 'Selecciona Ayuda ahora para ver quién está disponible en ese momento. Toca Llamar o Mensaje para simular el contacto.', tip: 'En el Portal Mecánico puedes probar cómo se reciben solicitudes. Toca el logo de MechaniGo para regresar al inicio.' },
-    en: { title: 'Need help right now?', text: 'Select Help now to see who is currently available. Tap Call or Message to simulate contact.', tip: 'In the Mechanic Portal you can try receiving requests. Tap the MechaniGo logo to return home.' },
+    es: { title: '¿Necesitas ayuda ahora?', text: 'Selecciona Ayuda ahora para ver quién está disponible en ese momento. Toca Llamar o Mensaje para simular el contacto.', tip: 'En el Portal Mecánico puedes probar cómo se reciben solicitudes. Toca el logo de MecaniGo para regresar al inicio.' },
+    en: { title: 'Need help right now?', text: 'Select Help now to see who is currently available. Tap Call or Message to simulate contact.', tip: 'In the Mecanic Portal you can try receiving requests. Tap the MecaniGo logo to return home.' },
   },
 ]
 
@@ -82,7 +82,7 @@ export default function Guide({ lang, onClose, onStart }: {
         <div className="flex items-center justify-between gap-3">
           <h2 id="guide-title" className="flex items-center gap-2 text-base font-bold">
             <CircleHelp size={20} className="text-sky-600 dark:text-cyan-300 shrink-0" />
-            {es ? 'Cómo usar MechaniGo' : 'How to use MechaniGo'}
+            {es ? 'Cómo usar MecaniGo' : 'How to use MecaniGo'}
           </h2>
           <button ref={closeRef} type="button" aria-label={es ? 'Cerrar guía' : 'Close guide'} onClick={onClose}
             className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 shrink-0">

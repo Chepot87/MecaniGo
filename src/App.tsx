@@ -95,7 +95,7 @@ export default function App() {
   const [chipAse, setChipAse] = useState(false)
   const [chipHighRating, setChipHighRating] = useState(false)
   const [chipNear, setChipNear] = useState(false)
-  const [hoveredMechanicId, setHoveredMechanicId] = useState(null)
+  const [hoveredMecanicId, setHoveredMecanicId] = useState(null)
   const [selectedId, setSelectedId] = useState(null)
   const [date, setBookingDate] = useState(clock.today)
   const bookingDate = DATES.some((d) => d.id === date) ? date : clock.today
@@ -104,7 +104,7 @@ export default function App() {
   const [vehicleInput, setVehicleInput] = useState('')
   const [notesInput, setNotesInput] = useState('')
   const [receipt, setReceipt] = useState<Appointment | null>(null)
-  const [activeMechanicId, setActiveMechanicId] = useState('m1')
+  const [activeMecanicId, setActiveMecanicId] = useState('m1')
   const [selectedDay, setScheduleDate] = useState(clock.today)
   const scheduleDate = DATES.some((day) => day.id === selectedDay) ? selectedDay : clock.today
   const [contact, setContact] = useState<{id: string; channel: string} | null>(null)
@@ -161,12 +161,12 @@ export default function App() {
     setAppointments(seed.appointments); setManual(seed.manual); setFavorites([])
     setCatalogs({}); setPauses(seed.pauses)
     setInbox([]); setFavoritesOnly(false); setContact(null); setSelectedId(null); setReceipt(null)
-    setUrgent(false); setActiveView('customer'); setActiveMechanicId('m1'); setScheduleDate(now.today)
+    setUrgent(false); setActiveView('customer'); setActiveMecanicId('m1'); setScheduleDate(now.today)
     resetFilters()
   }
   useEffect(() => {
     document.documentElement.lang = lang
-    document.title = es ? 'MechaniGo by Norvak · Prototipo' : 'MechaniGo by Norvak · Prototype'
+    document.title = es ? 'MecaniGo by Norvak · Prototipo' : 'MecaniGo by Norvak · Prototype'
   }, [lang])
   useEffect(() => {
     const tick = () =>
@@ -230,7 +230,7 @@ export default function App() {
     if (!searchReady) return
     // Filters already update the directory immediately. The explicit action
     // refits the map and takes the customer directly to the results.
-    setHoveredMechanicId(null)
+    setHoveredMecanicId(null)
     setFiltersOpen(false)
     setSearchRequest(n => n + 1)
   }
@@ -310,7 +310,7 @@ export default function App() {
     setZipLookup(null)
     setFiltersOpen(false)
     setUrgent(false)
-    setHoveredMechanicId(null)
+    setHoveredMecanicId(null)
     setSelectedId(null)
     setContact(null)
     setReceipt(null)
@@ -332,33 +332,33 @@ export default function App() {
       isOnline: m.pauseDate !== clock.today,
     }
   })
-  const nearbyMechanics = all.filter(m => {
+  const nearbyMecanics = all.filter(m => {
     if (zipFilter && !zips[zipFilter]) return !!zipPoint && m.id.startsWith('demo-') && m.zip === zipFilter
     if (!origin && !zipFilter) return !m.id.startsWith('demo-')
     return matchesSearchArea(m, zipFilter, origin)
   })
-  const noMechanicsNear = !!origin && nearbyMechanics.length === 0
-  const matchingMechanics = nearbyMechanics.filter((m) => {
+  const noMecanicsNear = !!origin && nearbyMecanics.length === 0
+  const matchingMecanics = nearbyMecanics.filter((m) => {
     if (favoritesOnly && !favorites.includes(m.id)) return false
     if (serviceFilter !== 'all' && m.service !== serviceFilter) return false
     if (modeFilter !== 'all' && m.mode !== modeFilter) return false
     if (urgent ? !m.avail.now : chipAvailToday && !m.avail.today) return false
     return (!chipAse || m.aseVerified) && (!chipHighRating || m.rating >= 4.8) && (!chipNear || m.dist < 5)
   })
-  matchingMechanics.sort((a, b) => a.dist - b.dist)
-  const filteredMechanics = matchingMechanics.slice(0, 12)
+  matchingMecanics.sort((a, b) => a.dist - b.dist)
+  const filteredMecanics = matchingMecanics.slice(0, 12)
 
-  const selectedMechanic = all.find((m) => m.id === selectedId)
-  const activeMechanic = all.find((m) => m.id === activeMechanicId)
-  const mechanicAppointments = appointments.filter((a) => a.mechanicId === activeMechanicId)
+  const selectedMecanic = all.find((m) => m.id === selectedId)
+  const activeMecanic = all.find((m) => m.id === activeMecanicId)
+  const mechanicAppointments = appointments.filter((a) => a.mechanicId === activeMecanicId)
   const myAppointments = appointments.filter((a) => a.mine)
-  const activeMessages = inbox.filter((msg) => msg.mechanicId === activeMechanicId)
+  const activeMessages = inbox.filter((msg) => msg.mechanicId === activeMecanicId)
   const validSlot =
-    selectedMechanic &&
+    selectedMecanic &&
     bookingSlot &&
-    !slotState(selectedMechanic, bookingDate, bookingSlot, bookingServiceId, state)
+    !slotState(selectedMecanic, bookingDate, bookingSlot, bookingServiceId, state)
 
-  function openMechanicProfile(m, slot = null) {
+  function openMecanicProfile(m, slot = null) {
     if (urgent) {
       setContact({ id: m.id, channel: 'call' })
       return
@@ -377,10 +377,10 @@ export default function App() {
     setClock(now)
     if (
       !validSlot ||
-      slotState(selectedMechanic, bookingDate, bookingSlot, bookingServiceId, { ...state, clock: now })
+      slotState(selectedMecanic, bookingDate, bookingSlot, bookingServiceId, { ...state, clock: now })
     )
       return
-    const chosen = selectedMechanic.servicesMenu.find((s) => s.id === bookingServiceId)
+    const chosen = selectedMecanic.servicesMenu.find((s) => s.id === bookingServiceId)
     const job: Appointment = {
       id: 'request-' + Date.now(),
       mine: true,
@@ -395,11 +395,11 @@ export default function App() {
     }
     setAppointments((prev) => [job, ...prev])
     setReceipt(job)
-    setActiveMechanicId(selectedId)
+    setActiveMecanicId(selectedId)
     setScheduleDate(bookingDate)
     document.querySelector('[role=dialog]')?.scrollTo(0, 0)
   }
-  const toggleMechanicOnline = (id) =>
+  const toggleMecanicOnline = (id) =>
     setPauses((list) =>
       ({ ...list, [id]: list[id] === clock.today ? null : clock.today }),
     )
@@ -409,7 +409,7 @@ export default function App() {
     const key = manualKey(id, day, slot)
     setManual((prev) => ({ ...prev, [key]: !prev[key] }))
   }
-  const managerService = activeMechanic.service
+  const managerService = activeMecanic.service
   const todayApptsCount = mechanicAppointments.filter(
     (a) => a.dateId === clock.today && a.status !== 'declined',
   ).length
@@ -433,9 +433,9 @@ export default function App() {
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           {/* Brand — official vector assets; inlined for the portable demo. */}
-          <button type="button" onClick={goHome} aria-label={es ? 'MechaniGo by Norvak — Inicio' : 'MechaniGo by Norvak — Home'}
+          <button type="button" onClick={goHome} aria-label={es ? 'MecaniGo by Norvak — Inicio' : 'MecaniGo by Norvak — Home'}
             title={es ? 'Volver al inicio' : 'Back to home'}
-            className="flex items-center gap-2 shrink-0 text-left rounded-lg" data-testid="mechanigo-brand">
+            className="flex items-center gap-2 shrink-0 text-left rounded-lg" data-testid="mecanigo-brand">
             <span className="w-9 h-9 shrink-0 rounded-xl bg-white flex items-center justify-center">
               <img src={brandMark} alt="" aria-hidden="true" className="w-8 h-8" data-testid="brand-mark" />
             </span>
@@ -443,7 +443,7 @@ export default function App() {
               <span className="flex items-center gap-2">
                 <img
                   src={darkMode ? wordmarkLight : wordmarkDark}
-                  alt="MechaniGo by Norvak"
+                  alt="MecaniGo by Norvak"
                   className="block w-[96px] sm:w-[104px] h-auto shrink-0"
                   data-testid="brand-wordmark"
                 />
@@ -508,7 +508,7 @@ export default function App() {
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button type="button" onClick={() => setGuideOpen(true)}
               className={`flex items-center justify-center gap-1 rounded-xl border h-9 px-2 text-xs font-semibold transition ${darkMode ? 'bg-[#161B22] border-slate-700 text-slate-200 hover:border-cyan-400' : 'bg-white border-slate-200 text-slate-700 hover:border-sky-400'}`}
-              aria-label={es ? 'Guía de MechaniGo' : 'MechaniGo guide'} aria-haspopup="dialog" title={es ? 'Guía de MechaniGo' : 'MechaniGo guide'} data-testid="guide-toggle">
+              aria-label={es ? 'Guía de MecaniGo' : 'MecaniGo guide'} aria-haspopup="dialog" title={es ? 'Guía de MecaniGo' : 'MecaniGo guide'} data-testid="guide-toggle">
               <CircleHelp className="w-4 h-4 text-sky-500" />
               <span className="hidden min-[370px]:inline">{es ? 'Guía' : 'Help'}</span>
             </button>
@@ -587,7 +587,7 @@ export default function App() {
                 {origin
                   ? es
                     ? `Mecánicos cerca ${nearLocation}`
-                    : `Mechanics near ${nearLocation}`
+                    : `Mecanics near ${nearLocation}`
                   : zipFilter
                     ? (es ? 'Busca mecánicos' : 'Find mechanics')
                     : t.searchTitle}
@@ -793,7 +793,7 @@ export default function App() {
               <button aria-pressed={chipNear} onClick={() => setChipNear(!chipNear)}>
                 {t.under5mi}
               </button>
-              {filteredMechanics.length > 0 && (zipFilter ||
+              {filteredMecanics.length > 0 && (zipFilter ||
                 position ||
                 serviceFilter !== 'all' ||
                 modeFilter !== 'all' ||
@@ -810,17 +810,17 @@ export default function App() {
                 <p className="text-xs text-slate-600 dark:text-slate-300">{resultsLocation}</p>
               </div>
               <span className="font-semibold text-sm text-sky-700 dark:text-cyan-300 text-right shrink-0">
-                {t.resultsCount(filteredMechanics.length)}
+                {t.resultsCount(filteredMecanics.length)}
               </span>
             </div>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
             <div className={'lg:col-span-5 lg:order-2 lg:sticky lg:top-20'}>
               <WinterHavenMap
                 key={homeRequest}
-                mechanics={filteredMechanics}
-                activeId={hoveredMechanicId}
-                onHover={setHoveredMechanicId}
-                onSelect={(m) => openMechanicProfile(m)}
+                mechanics={filteredMecanics}
+                activeId={hoveredMecanicId}
+                onHover={setHoveredMecanicId}
+                onSelect={(m) => openMecanicProfile(m)}
                 darkMode={darkMode}
                 lang={lang}
                 origin={origin}
@@ -841,11 +841,11 @@ export default function App() {
             <div
               className={
                 'lg:col-span-7 lg:order-1 grid grid-cols-1 gap-4 ' +
-                (filteredMechanics.length > 1 ? 'sm:grid-cols-2' : '')
+                (filteredMecanics.length > 1 ? 'sm:grid-cols-2' : '')
               }
             >
-              {filteredMechanics.map((m, index) => {
-                const isHovered = hoveredMechanicId === m.id
+              {filteredMecanics.map((m, index) => {
+                const isHovered = hoveredMecanicId === m.id
                 const nextSlots = m.avail.first?.slots.slice(0, 2) || []
                 const available = urgent || m.avail.today
                 const label = urgent
@@ -863,10 +863,10 @@ export default function App() {
                 return (
                   <article
                     key={m.id}
-                    onMouseEnter={() => setHoveredMechanicId(m.id)}
-                    onMouseLeave={() => setHoveredMechanicId(null)}
-                    onClick={() => setHoveredMechanicId(m.id)}
-                    className={`group rounded-2xl p-4 border transition-all duration-200 flex flex-col justify-between ${filteredMechanics.length % 2 === 1 && index === filteredMechanics.length - 1 ? 'sm:col-span-2' : ''} ${
+                    onMouseEnter={() => setHoveredMecanicId(m.id)}
+                    onMouseLeave={() => setHoveredMecanicId(null)}
+                    onClick={() => setHoveredMecanicId(m.id)}
+                    className={`group rounded-2xl p-4 border transition-all duration-200 flex flex-col justify-between ${filteredMecanics.length % 2 === 1 && index === filteredMecanics.length - 1 ? 'sm:col-span-2' : ''} ${
                       isHovered
                         ? darkMode
                           ? 'bg-[#161B22] border-cyan-400 shadow-lg shadow-cyan-500/10'
@@ -986,7 +986,7 @@ export default function App() {
                             {nextSlots.map((slot) => (
                               <button
                                 key={slot}
-                                onClick={() => openMechanicProfile(m, slot)}
+                                onClick={() => openMecanicProfile(m, slot)}
                                 className="quick-slot"
                               >
                                 {slot}
@@ -1011,7 +1011,7 @@ export default function App() {
                         </button>
                       </div>
                     ) : (
-                      <button className="primary w-full mt-auto" onClick={(e) => { e.stopPropagation(); openMechanicProfile(m) }}>
+                      <button className="primary w-full mt-auto" onClick={(e) => { e.stopPropagation(); openMecanicProfile(m) }}>
                         {t.viewProfile}
                         <ChevronRight size={15} />
                       </button>
@@ -1020,7 +1020,7 @@ export default function App() {
                 )
               })}
 
-              {filteredMechanics.length === 0 && (
+              {filteredMecanics.length === 0 && (
                 <div
                   className={`col-span-full rounded-2xl border p-8 text-center ${
                     darkMode
@@ -1030,10 +1030,10 @@ export default function App() {
                 >
                   <Search className="w-8 h-8 mx-auto mb-2 opacity-50" />
                   <p className="text-sm font-medium">
-                    {noMechanicsNear
+                    {noMecanicsNear
                       ? es
-                        ? `Todavía no hay mecánicos en MechaniGo cerca ${nearLocation}. Prueba un ZIP válido para explorar talleres ficticios en esa zona.`
-                        : `No MechaniGo mechanics near ${nearLocation} yet. Try a valid ZIP to explore fictional shops in that area.`
+                        ? `Todavía no hay mecánicos en MecaniGo cerca ${nearLocation}. Prueba un ZIP válido para explorar talleres ficticios en esa zona.`
+                        : `No MecaniGo mechanics near ${nearLocation} yet. Try a valid ZIP to explore fictional shops in that area.`
                       : zipFilter && !origin
                         ? es
                           ? 'Selecciona un ZIP válido, usa tu ubicación o marca un punto.'
@@ -1069,7 +1069,7 @@ export default function App() {
       {/* ================================================================= */}
       {activeView === 'mechanic' && (
         <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-          {/* Header Bar: Switch Mechanic + Availability Toggle */}
+          {/* Header Bar: Switch Mecanic + Availability Toggle */}
           <div
             className={`rounded-2xl border p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 ${
               darkMode ? 'bg-[#161B22] border-slate-800' : 'bg-white border-slate-200 shadow-sm'
@@ -1077,18 +1077,18 @@ export default function App() {
           >
             <div className="flex flex-wrap items-center gap-3">
               <div
-                className={`w-12 h-12 rounded-xl bg-gradient-to-br ${activeMechanic.gradient} text-white font-bold flex items-center justify-center`}
+                className={`w-12 h-12 rounded-xl bg-gradient-to-br ${activeMecanic.gradient} text-white font-bold flex items-center justify-center`}
               >
-                {activeMechanic.initials}
+                {activeMecanic.initials}
               </div>
               <div>
                 <p className={`text-[11px] font-medium ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
                   {t.portalTitle} · {t.previewingAs}
                 </p>
                 <select
-                  value={activeMechanicId}
+                  value={activeMecanicId}
                   aria-label={es ? 'Seleccionar mecánico' : 'Choose mechanic'}
-                  onChange={(e) => setActiveMechanicId(e.target.value)}
+                  onChange={(e) => setActiveMecanicId(e.target.value)}
                   className={`text-sm max-w-[75vw] sm:text-lg font-bold bg-transparent focus:outline-none cursor-pointer ${
                     darkMode ? 'text-white bg-[#161B22]' : 'text-slate-900 bg-white'
                   }`}
@@ -1103,19 +1103,19 @@ export default function App() {
             </div>
 
             <button
-              onClick={() => toggleMechanicOnline(activeMechanic.id)}
+              onClick={() => toggleMecanicOnline(activeMecanic.id)}
               className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 border transition ${
-                activeMechanic.isOnline
+                activeMecanic.isOnline
                   ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20'
                   : 'bg-slate-500/15 text-slate-500 border-slate-400/30 hover:bg-slate-500/25'
               }`}
             >
               <span
                 className={`w-2.5 h-2.5 rounded-full ${
-                  activeMechanic.isOnline ? 'bg-emerald-500' : 'bg-slate-400'
+                  activeMecanic.isOnline ? 'bg-emerald-500' : 'bg-slate-400'
                 }`}
               />
-              {activeMechanic.isOnline ? t.statusOnline : t.statusPaused}
+              {activeMecanic.isOnline ? t.statusOnline : t.statusPaused}
             </button>
           </div>
 
@@ -1125,7 +1125,7 @@ export default function App() {
               { label: t.kpiToday, value: todayApptsCount, icon: Calendar, color: 'text-sky-500' },
               { label: t.kpiRevenue, value: `$${estRevenue}`, icon: DollarSign, color: 'text-emerald-500' },
               { label: t.kpiPending, value: pendingCount, icon: AlertCircle, color: 'text-amber-500' },
-              { label: t.kpiRating, value: activeMechanic.rating.toFixed(1), icon: Star, color: 'text-amber-500' },
+              { label: t.kpiRating, value: activeMecanic.rating.toFixed(1), icon: Star, color: 'text-amber-500' },
             ].map((kpi, idx) => {
               const Icon = kpi.icon
               return (
@@ -1271,12 +1271,12 @@ export default function App() {
                               onClick={() =>
                                 updateAppointmentStatus(
                                   apt.id,
-                                  activeMechanic.mode === 'mobile' ? 'on_the_way' : 'in_service',
+                                  activeMecanic.mode === 'mobile' ? 'on_the_way' : 'in_service',
                                 )
                               }
                               className="px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold transition flex items-center gap-1 border border-sky-600"
                             >
-                              <ChevronRight size={14} /> {activeMechanic.mode === 'mobile' ? t.markOnWay : t.markInService}
+                              <ChevronRight size={14} /> {activeMecanic.mode === 'mobile' ? t.markOnWay : t.markInService}
                             </button>
                           )}
                           {apt.status === 'on_the_way' && (
@@ -1318,9 +1318,9 @@ export default function App() {
               </p>
 
               <p className="text-xs font-semibold mb-3 text-slate-700 dark:text-slate-300">
-                {activeMechanic.avail.today ? t.availableToday : activeMechanic.isOnline ? (es ? 'Sin cupo hoy' : 'Full today') : t.pausedBadge}
+                {activeMecanic.avail.today ? t.availableToday : activeMecanic.isOnline ? (es ? 'Sin cupo hoy' : 'Full today') : t.pausedBadge}
                 {' · '}
-                {activeMechanic.avail.now ? (es ? 'Disponible ahora' : 'Available now') : (es ? 'No disponible ahora' : 'Unavailable now')}
+                {activeMecanic.avail.now ? (es ? 'Disponible ahora' : 'Available now') : (es ? 'No disponible ahora' : 'Unavailable now')}
               </p>
               {/* Date Picker Pills */}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 mb-3">
@@ -1347,14 +1347,14 @@ export default function App() {
               {/* Slot Grid */}
               <div className="grid grid-cols-2 gap-2">
                 {TIME_SLOTS.map((slot) => {
-                  const status = managerState(activeMechanic, scheduleDate, slot, managerService, state)
-                  const conflict = managerAppointment(activeMechanic, scheduleDate, slot, managerService, state)
-                  const ownsBlock = !!manual[manualKey(activeMechanic.id, scheduleDate, slot)]
+                  const status = managerState(activeMecanic, scheduleDate, slot, managerService, state)
+                  const conflict = managerAppointment(activeMecanic, scheduleDate, slot, managerService, state)
+                  const ownsBlock = !!manual[manualKey(activeMecanic.id, scheduleDate, slot)]
                   return (
                     <button
                       key={slot}
                       disabled={!!status && !(status === 'manual' && ownsBlock)}
-                      onClick={() => toggleManualBlock(activeMechanic.id, scheduleDate, slot)}
+                      onClick={() => toggleManualBlock(activeMecanic.id, scheduleDate, slot)}
                       className={`py-2.5 px-3 rounded-xl text-xs font-semibold tabular-nums border flex items-center justify-between transition ${
                         status === 'booked'
                           ? 'bg-slate-200/70 dark:bg-slate-800/60 border-slate-300 dark:border-slate-700 text-slate-400 cursor-not-allowed'
@@ -1393,7 +1393,7 @@ export default function App() {
           lang={lang}
           onClose={() => setContact(null)}
           onSend={(msg) => {
-            setActiveMechanicId(msg.mechanicId)
+            setActiveMecanicId(msg.mechanicId)
             setInbox((prev) => [
               {
                 ...msg,
@@ -1408,7 +1408,7 @@ export default function App() {
           }}
         />
       )}
-      {selectedMechanic && (
+      {selectedMecanic && (
         <div
           onClick={(e) => {
             if (e.target === e.currentTarget) setSelectedId(null)
@@ -1434,16 +1434,16 @@ export default function App() {
             >
               <div className="flex items-center gap-3">
                 <div
-                  className={`w-10 h-10 rounded-xl bg-gradient-to-br ${selectedMechanic.gradient} text-white font-bold flex items-center justify-center text-sm`}
+                  className={`w-10 h-10 rounded-xl bg-gradient-to-br ${selectedMecanic.gradient} text-white font-bold flex items-center justify-center text-sm`}
                 >
-                  {selectedMechanic.initials}
+                  {selectedMecanic.initials}
                 </div>
                 <div>
                   <h2 id="profile-heading" className="font-bold text-base leading-tight">
-                    {selectedMechanic.name}
+                    {selectedMecanic.name}
                   </h2>
                   <p className={`text-xs ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-                    {lang === 'es' ? selectedMechanic.addressEs : selectedMechanic.addressEn}
+                    {lang === 'es' ? selectedMecanic.addressEs : selectedMecanic.addressEn}
                   </p>
                 </div>
               </div>
@@ -1476,12 +1476,12 @@ export default function App() {
                 >
                   <div className="flex justify-between">
                     <span className="text-slate-500">{t.bookingSummary}</span>
-                    <span className="font-bold">{selectedMechanic.name}</span>
+                    <span className="font-bold">{selectedMecanic.name}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-600 dark:text-slate-300">{t.services[bookingServiceId]} · {es ? 'Base demo' : 'Demo base'}</span>
                     <span className="font-bold">
-                      ${selectedMechanic.servicesMenu.find((s) => s.id === bookingServiceId)?.price}
+                      ${selectedMecanic.servicesMenu.find((s) => s.id === bookingServiceId)?.price}
                     </span>
                   </div>
                   <div className="flex justify-between">
@@ -1503,7 +1503,7 @@ export default function App() {
                   </button>
                   <button
                     onClick={() => {
-                      setActiveMechanicId(selectedMechanic.id)
+                      setActiveMecanicId(selectedMecanic.id)
                       setSelectedId(null)
                       setScheduleDate(receipt.dateId)
                       setActiveView('mechanic')
@@ -1526,13 +1526,13 @@ export default function App() {
                   <p
                     className={`text-sm leading-relaxed mb-3 ${darkMode ? 'text-slate-300' : 'text-slate-600'}`}
                   >
-                    {lang === 'es' ? selectedMechanic.bioEs : selectedMechanic.bioEn}
+                    {lang === 'es' ? selectedMecanic.bioEs : selectedMecanic.bioEn}
                   </p>
                   <div className="grid grid-cols-3 gap-2">
                     {[
-                      { label: t.punctuality, val: selectedMechanic.ratingsDetail.punctuality },
-                      { label: t.honesty, val: selectedMechanic.ratingsDetail.honesty },
-                      { label: t.quality, val: selectedMechanic.ratingsDetail.quality },
+                      { label: t.punctuality, val: selectedMecanic.ratingsDetail.punctuality },
+                      { label: t.honesty, val: selectedMecanic.ratingsDetail.honesty },
+                      { label: t.quality, val: selectedMecanic.ratingsDetail.quality },
                     ].map((r, i) => (
                       <div
                         key={i}
@@ -1553,7 +1553,7 @@ export default function App() {
                     {t.serviceMenu}
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {selectedMechanic.servicesMenu.map((srv) => (
+                    {selectedMecanic.servicesMenu.map((srv) => (
                       <button
                         key={srv.id}
                         aria-pressed={bookingServiceId === srv.id}
@@ -1561,7 +1561,7 @@ export default function App() {
                           setBookingServiceId(srv.id)
                           if (
                             bookingSlot &&
-                            slotState(selectedMechanic, bookingDate, bookingSlot, srv.id, state)
+                            slotState(selectedMecanic, bookingDate, bookingSlot, srv.id, state)
                           )
                             setBookingSlot(null)
                         }}
@@ -1591,7 +1591,7 @@ export default function App() {
                     </select>
                   </label>
                   {(() => {
-                    const estimate = estimatePrice(selectedMechanic.servicesMenu.find(s => s.id === bookingServiceId).price, bookingServiceId, vehicleClass)
+                    const estimate = estimatePrice(selectedMecanic.servicesMenu.find(s => s.id === bookingServiceId).price, bookingServiceId, vehicleClass)
                     return <div className="grid grid-cols-2 gap-2 text-xs tabular-nums" aria-live="polite">
                       <span>{es ? 'Piezas' : 'Parts'}</span><strong className="text-right">${estimate.parts.low}–${estimate.parts.high}</strong>
                       <span>{es ? 'Mano de obra' : 'Labor'}</span><strong className="text-right">${estimate.labor.low}–${estimate.labor.high}</strong>
@@ -1603,8 +1603,8 @@ export default function App() {
                 {/* Calendar Date Selector */}
                 <div>
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                    {t.selectDate} · {duration(selectedMechanic, bookingServiceId)} min{' '}
-                    {selectedMechanic.mode === 'mobile' && (es ? 'con traslado' : 'including travel')}
+                    {t.selectDate} · {duration(selectedMecanic, bookingServiceId)} min{' '}
+                    {selectedMecanic.mode === 'mobile' && (es ? 'con traslado' : 'including travel')}
                   </h3>
                   <div className="flex gap-2 overflow-x-auto pb-2 booking-scroll">
                     {DATES.map((d) => (
@@ -1640,7 +1640,7 @@ export default function App() {
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     {TIME_SLOTS.map((slot) => {
                       const blockState = slotState(
-                        selectedMechanic,
+                        selectedMecanic,
                         bookingDate,
                         slot,
                         bookingServiceId,
@@ -1759,7 +1759,7 @@ export default function App() {
               {t.legalNotice}
             </p>
             <p className={`text-[11px] ${darkMode ? 'text-slate-400' : 'text-slate-600'}`}>
-              © 2026 MechaniGo by Norvak · Simple. Effective. Beautiful. · v0.5.0
+              © 2026 MecaniGo by Norvak · Simple. Effective. Beautiful. · v0.5.0
             </p>
             <p className={`text-[11px] ${darkMode ? 'text-slate-400' : 'text-slate-600'}`}>
               {es ? 'Datos ZIP: U.S. Census Bureau y ' : 'ZIP data: U.S. Census Bureau and '}

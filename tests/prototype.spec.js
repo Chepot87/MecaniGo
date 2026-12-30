@@ -226,14 +226,14 @@ test('mock location sorts by distance and permits fallback to ZIP', async ({ pag
   await context.setGeolocation({ latitude: 18.4274, longitude: -67.1541 })
   await button(page, 'Ubicarme').click()
   await expect(page.getByRole('heading', { name: 'Mecánicos cerca de tu ubicación' })).toBeVisible()
-  await expect(page.getByText(/Todavía no hay mecánicos en MechaniGo cerca de tu ubicación/)).toBeVisible()
+  await expect(page.getByText(/Todavía no hay mecánicos en MecaniGo cerca de tu ubicación/)).toBeVisible()
   await expect(page.getByRole('article')).toHaveCount(0)
   await expect(page.locator('.geo-pin')).toHaveCount(0)
   await expect(page.locator('.geo-origin')).toBeVisible()
   await button(page, 'Ayuda ahora').click()
-  await expect(page.getByText(/Todavía no hay mecánicos en MechaniGo cerca de tu ubicación/)).toBeVisible()
+  await expect(page.getByText(/Todavía no hay mecánicos en MecaniGo cerca de tu ubicación/)).toBeVisible()
   await page.getByTestId('language-toggle').click()
-  await expect(page.getByText(/No MechaniGo mechanics near your location yet/)).toBeVisible()
+  await expect(page.getByText(/No MecaniGo mechanics near your location yet/)).toBeVisible()
   await page.getByTestId('language-toggle').click()
   await button(page, 'Planificar cita').click()
   await button(page, '33880').click()
@@ -360,7 +360,7 @@ for (const lang of ['es','en']) for (const dark of [false,true]) {
     if (lang === 'en') await page.getByTestId('language-toggle').click()
     if (dark) await page.getByTestId('theme-toggle').click()
     const es = lang === 'es'
-    const dashboard = () => button(page, es ? /Portal Mecánico/ : /Mechanic Portal/).filter({visible:true}).click()
+    const dashboard = () => button(page, es ? /Portal Mecánico/ : /Mecanic Portal/).filter({visible:true}).click()
     const directory = () => button(page, es ? 'Explorar' : 'Explore').filter({visible:true}).click()
     const apex = card(page, 'Apex Auto Care')
     const showFilters = async () => {
@@ -389,7 +389,7 @@ for (const lang of ['es','en']) for (const dark of [false,true]) {
     await expect(modal(page)).toContainText('5.0')
     await button(modal(page), '05:30 PM').click()
     await button(modal(page), es ? /Solicitar cita/ : /Request appointment/).click()
-    await button(modal(page), es ? 'Ver en Portal Mecánico' : 'See in Mechanic Portal').click()
+    await button(modal(page), es ? 'Ver en Portal Mecánico' : 'See in Mecanic Portal').click()
     await expect(button(page, /05:30 PM.*(Reservado|Booked)/i)).toBeDisabled()
     await expect(page.getByText(es ? 'Cliente demo (tú)' : 'Demo customer (you)')).toBeVisible()
     await directory()
@@ -412,10 +412,10 @@ test('v0.4 default distance, fictional cards and coverage', async ({ page }) => 
   expect(distances).toEqual([...distances].sort((a,b) => a-b))
   for (const item of await cards.all()) await expect(item).toContainText('Demo · Ficticio')
   await expect(carlos(page)).toContainText('Atiende 33880 · 33881 · 33884')
-  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', 'https://pitlinks-by-norvak.pages.dev/og-cover.jpg?v=4')
-  await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute('content', 'https://pitlinks-by-norvak.pages.dev/og-cover.jpg?v=4')
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', 'https://pitlinks-by-norvak.pages.dev/og-cover.jpg?v=5')
+  await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute('content', 'https://pitlinks-by-norvak.pages.dev/og-cover.jpg?v=5')
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow')
-  const size = await page.evaluate(async () => { const img = new Image(); img.src = '/og-cover.jpg?v=4'; await img.decode(); return [img.naturalWidth,img.naturalHeight] })
+  const size = await page.evaluate(async () => { const img = new Image(); img.src = '/og-cover.jpg?v=5'; await img.decode(); return [img.naturalWidth,img.naturalHeight] })
   expect(size).toEqual([1200,630])
 })
 
@@ -550,7 +550,7 @@ test('incomplete ZIP and local service filters give distinct messages', async ({
   await zip.fill('33884')
   await page.getByRole('combobox', { name: 'Servicio' }).selectOption('tires')
   await expect(page.getByText(/Sin resultados con esos filtros/)).toBeVisible()
-  await expect(page.getByText(/Todavía no hay mecánicos en MechaniGo/)).toHaveCount(0)
+  await expect(page.getByText(/Todavía no hay mecánicos en MecaniGo/)).toHaveCount(0)
   await button(page, 'Limpiar filtros').click()
   await expect(page.getByRole('article')).toHaveCount(12)
 })
@@ -570,12 +570,12 @@ test('western Alaska ZIP retains its map reference outside the old bounds', asyn
 })
 
 
-test('official MechaniGo brand stays visible across themes and languages', async ({ page }) => {
+test('official MecaniGo brand stays visible across themes and languages', async ({ page }) => {
   const header = page.locator('header')
   const mark = page.getByTestId('brand-mark')
   const wordmark = page.getByTestId('brand-wordmark')
   await expect(mark).toBeVisible()
-  await expect(wordmark).toHaveAttribute('alt', 'MechaniGo by Norvak')
+  await expect(wordmark).toHaveAttribute('alt', 'MecaniGo by Norvak')
   await expect(wordmark).toBeVisible()
   const lightSrc = await wordmark.getAttribute('src')
   await expect(header.getByText(/Demo · Datos ficticios/i).first()).toBeAttached()
@@ -634,7 +634,7 @@ test('generated ZIP profiles keep identities, reservations and favorites after r
 
 
 test('brand returns from filtered search or mechanic portal to fresh Home without wiping saved data', async ({ page }) => {
-  const brand = page.getByTestId('mechanigo-brand')
+  const brand = page.getByTestId('mecanigo-brand')
   const zip = page.getByRole('textbox', { name: 'ZIP' })
   const service = page.getByRole('combobox', { name: 'Servicio' })
   // Save a favorite and a real demo appointment first; Home must not reset local data.
@@ -657,7 +657,7 @@ test('brand returns from filtered search or mechanic portal to fresh Home withou
   await button(page, 'Menos de 5 mi').click()
   await page.getByTestId('theme-toggle').click()
   await page.getByTestId('language-toggle').click()
-  await expect(brand).toHaveAccessibleName('MechaniGo by Norvak — Home')
+  await expect(brand).toHaveAccessibleName('MecaniGo by Norvak — Home')
   await brand.click()
   await expect(zip).toHaveValue('')
   await expect(page.getByRole('combobox', { name: 'Service' })).toHaveValue('all')
@@ -709,7 +709,7 @@ test('guide is accessible on a narrow phone, bilingual and does not change the s
   await expect(page.getByRole('combobox', { name: 'Servicio' })).toHaveValue('oil')
   await page.getByTestId('theme-toggle').click()
   await page.getByTestId('language-toggle').click()
-  await expect(guide).toHaveAccessibleName('MechaniGo guide')
+  await expect(guide).toHaveAccessibleName('MecaniGo guide')
   await guide.click()
   await expect(dialog).toContainText('Step 1 of 5')
   for (let n = 2; n <= 5; n++) {
