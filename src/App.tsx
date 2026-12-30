@@ -166,7 +166,7 @@ export default function App() {
   }
   useEffect(() => {
     document.documentElement.lang = lang
-    document.title = es ? 'PitLinks by Norvak · Prototipo' : 'PitLinks by Norvak · Prototype'
+    document.title = es ? 'MechaniGo by Norvak · Prototipo' : 'MechaniGo by Norvak · Prototype'
   }, [lang])
   useEffect(() => {
     const tick = () =>
@@ -433,17 +433,17 @@ export default function App() {
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           {/* Brand — official vector assets; inlined for the portable demo. */}
-          <button type="button" onClick={goHome} aria-label={es ? 'PitLinks by Norvak — Inicio' : 'PitLinks by Norvak — Home'}
+          <button type="button" onClick={goHome} aria-label={es ? 'MechaniGo by Norvak — Inicio' : 'MechaniGo by Norvak — Home'}
             title={es ? 'Volver al inicio' : 'Back to home'}
-            className="flex items-center gap-2 shrink-0 text-left rounded-lg" data-testid="pitlinks-brand">
-            <span className="w-9 h-9 shrink-0 rounded-xl bg-[#101112] flex items-center justify-center border border-white/10">
-              <img src={brandMark} alt="" aria-hidden="true" className="w-7 h-7" data-testid="brand-mark" />
+            className="flex items-center gap-2 shrink-0 text-left rounded-lg" data-testid="mechanigo-brand">
+            <span className="w-9 h-9 shrink-0 rounded-xl bg-white flex items-center justify-center">
+              <img src={brandMark} alt="" aria-hidden="true" className="w-8 h-8" data-testid="brand-mark" />
             </span>
             <span className="leading-tight">
               <span className="flex items-center gap-2">
                 <img
                   src={darkMode ? wordmarkLight : wordmarkDark}
-                  alt="PitLinks by Norvak"
+                  alt="MechaniGo by Norvak"
                   className="block w-[96px] sm:w-[104px] h-auto shrink-0"
                   data-testid="brand-wordmark"
                 />
@@ -508,7 +508,7 @@ export default function App() {
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button type="button" onClick={() => setGuideOpen(true)}
               className={`flex items-center justify-center gap-1 rounded-xl border h-9 px-2 text-xs font-semibold transition ${darkMode ? 'bg-[#161B22] border-slate-700 text-slate-200 hover:border-cyan-400' : 'bg-white border-slate-200 text-slate-700 hover:border-sky-400'}`}
-              aria-label={es ? 'Guía de PitLinks' : 'PitLinks guide'} aria-haspopup="dialog" title={es ? 'Guía de PitLinks' : 'PitLinks guide'} data-testid="guide-toggle">
+              aria-label={es ? 'Guía de MechaniGo' : 'MechaniGo guide'} aria-haspopup="dialog" title={es ? 'Guía de MechaniGo' : 'MechaniGo guide'} data-testid="guide-toggle">
               <CircleHelp className="w-4 h-4 text-sky-500" />
               <span className="hidden min-[370px]:inline">{es ? 'Guía' : 'Help'}</span>
             </button>
@@ -1032,8 +1032,8 @@ export default function App() {
                   <p className="text-sm font-medium">
                     {noMechanicsNear
                       ? es
-                        ? `Todavía no hay mecánicos en PitLinks cerca ${nearLocation}. Prueba un ZIP válido para explorar talleres ficticios en esa zona.`
-                        : `No PitLinks mechanics near ${nearLocation} yet. Try a valid ZIP to explore fictional shops in that area.`
+                        ? `Todavía no hay mecánicos en MechaniGo cerca ${nearLocation}. Prueba un ZIP válido para explorar talleres ficticios en esa zona.`
+                        : `No MechaniGo mechanics near ${nearLocation} yet. Try a valid ZIP to explore fictional shops in that area.`
                       : zipFilter && !origin
                         ? es
                           ? 'Selecciona un ZIP válido, usa tu ubicación o marca un punto.'
@@ -1759,7 +1759,7 @@ export default function App() {
               {t.legalNotice}
             </p>
             <p className={`text-[11px] ${darkMode ? 'text-slate-400' : 'text-slate-600'}`}>
-              © 2026 PitLinks by Norvak · Simple. Effective. Beautiful. · v0.5.0
+              © 2026 MechaniGo by Norvak · Simple. Effective. Beautiful. · v0.5.0
             </p>
             <p className={`text-[11px] ${darkMode ? 'text-slate-400' : 'text-slate-600'}`}>
               {es ? 'Datos ZIP: U.S. Census Bureau y ' : 'ZIP data: U.S. Census Bureau and '}
@@ -1787,4 +1787,3 @@ export default function App() {
     </div>
   )
 }
-

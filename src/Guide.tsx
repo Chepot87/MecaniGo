@@ -25,8 +25,8 @@ const steps = [
   },
   {
     icon: Zap,
-    es: { title: '¿Necesitas ayuda ahora?', text: 'Selecciona Ayuda ahora para ver quién está disponible en ese momento. Toca Llamar o Mensaje para simular el contacto.', tip: 'En el Portal Mecánico puedes probar cómo se reciben solicitudes. Toca el logo de PitLinks para regresar al inicio.' },
-    en: { title: 'Need help right now?', text: 'Select Help now to see who is currently available. Tap Call or Message to simulate contact.', tip: 'In the Mechanic Portal you can try receiving requests. Tap the PitLinks logo to return home.' },
+    es: { title: '¿Necesitas ayuda ahora?', text: 'Selecciona Ayuda ahora para ver quién está disponible en ese momento. Toca Llamar o Mensaje para simular el contacto.', tip: 'En el Portal Mecánico puedes probar cómo se reciben solicitudes. Toca el logo de MechaniGo para regresar al inicio.' },
+    en: { title: 'Need help right now?', text: 'Select Help now to see who is currently available. Tap Call or Message to simulate contact.', tip: 'In the Mechanic Portal you can try receiving requests. Tap the MechaniGo logo to return home.' },
   },
 ]
 
@@ -82,7 +82,7 @@ export default function Guide({ lang, onClose, onStart }: {
         <div className="flex items-center justify-between gap-3">
           <h2 id="guide-title" className="flex items-center gap-2 text-base font-bold">
             <CircleHelp size={20} className="text-sky-600 dark:text-cyan-300 shrink-0" />
-            {es ? 'Cómo usar PitLinks' : 'How to use PitLinks'}
+            {es ? 'Cómo usar MechaniGo' : 'How to use MechaniGo'}
           </h2>
           <button ref={closeRef} type="button" aria-label={es ? 'Cerrar guía' : 'Close guide'} onClick={onClose}
             className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 shrink-0">

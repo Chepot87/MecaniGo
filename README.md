@@ -1,8 +1,8 @@
-# PitLinks by Norvak
+# MechaniGo by Norvak
 
 **Norvak Labs · Prototipo 0.5.0 · Demo geográfica nacional**
 
-[GitHub público](https://github.com/Chepot87/PitLinks) · [Cloudflare Pages](https://pitlinks-by-norvak.pages.dev) · [Versión original de Kira](https://github.com/Chepot87/PitLinks/tree/6485daec128ee42f29056226ab87abd03d040ea6)
+[GitHub público](https://github.com/Chepot87/MechaniGo) · [Cloudflare Pages](https://pitlinks-by-norvak.pages.dev) · [Versión original de Kira](https://github.com/Chepot87/MechaniGo/tree/6485daec128ee42f29056226ab87abd03d040ea6)
 
 Aplicación bilingüe de demostración. Los perfiles, pines de proveedores, credenciales, precios, horarios y contactos son ficticios. No se realiza ninguna llamada, no se despacha asistencia y no se procesa dinero. Los cambios, favoritos, idioma y tema se guardan localmente en este navegador; Reiniciar demo restaura los datos de ejemplo. No hay sincronización entre dispositivos. Usa datos ficticios.
 
@@ -70,4 +70,4 @@ Para regenerar el archivo, extrae las dos descargas en una carpeta y ejecuta `py
 
 En móvil, la navegación Explorar / Portal Mecánico está abajo y el mapa siempre precede a los resultados. Los grupos de más de seis resultados usan marcadores compactos; al filtrar servicios se conservan precios en las fichas y etiquetas de los pines. Los perfiles de 24 horas son simulados y no implican disponibilidad real.
 
-**Inicio y guía:** toca el logo PitLinks para volver a Explorar, limpiar filtros y recuperar el mapa inicial. Las citas, los favoritos, el idioma y el tema se conservan. El botón Guía / Help abre un recorrido bilingüe de cinco pasos; puedes cerrarlo sin perder la búsqueda actual o empezar desde Inicio al terminar.
+**Inicio y guía:** toca el logo MechaniGo para volver a Explorar, limpiar filtros y recuperar el mapa inicial. Las citas, los favoritos, el idioma y el tema se conservan. El botón Guía / Help abre un recorrido bilingüe de cinco pasos; puedes cerrarlo sin perder la búsqueda actual o empezar desde Inicio al terminar.
