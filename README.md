@@ -2,7 +2,7 @@
 
 **Norvak Labs · Prototipo 0.5.0 · Demo geográfica nacional**
 
-[GitHub público](https://github.com/Chepot87/MecaniGo) · [Cloudflare Pages](https://pitlinks-by-norvak.pages.dev) · [Versión original de Kira](https://github.com/Chepot87/MecaniGo/tree/6485daec128ee42f29056226ab87abd03d040ea6)
+[GitHub público](https://github.com/Chepot87/MecaniGo) · [Cloudflare Pages](https://mecanigo.pages.dev) · [Versión original de Kira](https://github.com/Chepot87/MecaniGo/tree/6485daec128ee42f29056226ab87abd03d040ea6)
 
 Aplicación bilingüe de demostración. Los perfiles, pines de proveedores, credenciales, precios, horarios y contactos son ficticios. No se realiza ninguna llamada, no se despacha asistencia y no se procesa dinero. Los cambios, favoritos, idioma y tema se guardan localmente en este navegador; Reiniciar demo restaura los datos de ejemplo. No hay sincronización entre dispositivos. Usa datos ficticios.
 
