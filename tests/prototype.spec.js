@@ -35,6 +35,85 @@ test('ZIP covers mobile service areas and map pin opens the filtered service', a
   await expect(modal(page)).toHaveCount(0)
 })
 
+test('33880 service selections update the exact matching cards, map pins and prices', async ({ page }) => {
+  const zip = page.getByRole('textbox', { name: 'ZIP' })
+  const service = page.getByRole('combobox', { name: 'Servicio' })
+  const pins = page.locator('.geo-pin')
+  await zip.fill('33880')
+  const cases = [
+    ['all', 'Todos los servicios', [50, 55, 65, 85]],
+    ['oil', 'Cambio de Aceite', [68, 72]],
+    ['brakes', 'Frenos', [125, 135, 145]],
+    ['diagnostics', 'Diagnóstico', [50, 55, 65, 85]],
+    ['ac', 'Aire Acondicionado', [95]],
+    ['battery', 'Batería', [40, 45]],
+    ['tires', 'Neumáticos', [40]],
+    ['engine', 'Motor', [130]],
+    ['electrical', 'Sistema Eléctrico', [95]],
+  ]
+  for (const [id, label, prices] of cases) {
+    await service.selectOption(id)
+    await expect(page.getByTestId('map-service-label')).toHaveText(label)
+    await expect(page.getByRole('article')).toHaveCount(prices.length)
+    await expect(pins).toHaveCount(prices.length)
+    await expect.poll(async () => (await pins.allTextContents()).map(s => Number(s.match(/\$(\d+)/)[1])).sort((a,b) => a-b)).toEqual(prices)
+    await expect(page.locator(`.geo-pin[data-service="${id === 'all' ? 'diagnostics' : id}"]`)).toHaveCount(prices.length)
+  }
+  await service.selectOption('oil')
+  await expect(pins).toHaveCount(2)
+  const pinSpread = () => pins.evaluateAll(nodes => {
+    const centers = nodes.map(node => {
+      const rect = node.getBoundingClientRect()
+      return rect.left + rect.width / 2
+    })
+    return Math.abs(centers[1] - centers[0])
+  })
+  const initialSpread = await pinSpread()
+  await button(page, 'Acercar').click()
+  await expect.poll(pinSpread).toBeGreaterThan(initialSpread * 1.35)
+  await button(page, 'Buscar').click()
+  await expect.poll(pinSpread).toBeLessThan(initialSpread * 1.2)
+  await expect(page.getByTestId('map-service-label')).toHaveText('Cambio de Aceite')
+  await expect(pins).toHaveCount(2)
+  await expect(pins.filter({ hasText: '$68' })).toHaveCount(1)
+  await expect(pins.filter({ hasText: '$72' })).toHaveCount(1)
+  if (page.viewportSize().width < 600) {
+    await expect.poll(() => page.getByTestId('search-results').evaluate(el => el.getBoundingClientRect().top)).toBeLessThan(180)
+  }
+  await page.getByTestId('language-toggle').click()
+  await expect(page.getByTestId('map-service-label')).toHaveText('Oil Change')
+  await expect(button(page, 'Search')).toBeEnabled()
+  await expect(pins.first()).toHaveAttribute('aria-label', /Oil Change/)
+})
+
+test('Search validates ZIPs and works for GPS on a narrow phone without inventing shops', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 850 })
+  const zip = page.getByRole('textbox', { name: 'ZIP' })
+  const service = page.getByRole('combobox', { name: 'Servicio' })
+  await zip.fill('006')
+  await expect(button(page, 'Buscar')).toBeDisabled()
+  await zip.fill('99999')
+  await expect(page.getByText(/No encontramos el ZIP/)).toBeVisible()
+  await expect(button(page, 'Buscar')).toBeDisabled()
+  await context.grantPermissions(['geolocation'])
+  await context.setGeolocation({ latitude: 28.008, longitude: -81.738 })
+  await button(page, 'Ubicarme').click()
+  await expect(button(page, 'Quitar')).toBeVisible()
+  await service.selectOption('oil')
+  await expect(button(page, 'Buscar')).toBeEnabled()
+  await button(page, 'Buscar').click()
+  await expect(page.locator('.geo-pin[data-service="oil"]')).toHaveCount(2)
+  await expect(page.getByRole('article')).toHaveCount(2)
+  await expect(page.getByTestId('search-results')).toContainText('Cerca de tu ubicación')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await zip.fill('00604')
+  await expect(button(page, 'Buscar')).toBeEnabled()
+  await button(page, 'Buscar').click()
+  await expect(page.getByRole('article')).toHaveCount(0)
+  await expect(page.locator('.geo-pin')).toHaveCount(0)
+  await expect(page.getByText(/Todavía no hay mecánicos en PitLinks cerca de 00604/)).toBeVisible()
+})
+
 test('language, theme, ZIP and map survive interaction', async ({ page }) => {
   await page.getByRole('textbox', { name: 'ZIP' }).fill('33884')
   await page.getByTestId('language-toggle').click()

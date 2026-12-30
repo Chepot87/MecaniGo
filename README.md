@@ -21,6 +21,8 @@ La vista de calles usa [OpenFreeMap](https://openfreemap.org/) con datos de [Ope
 
 ## Recorridos
 
+**Buscar mecánicos:** escribe un ZIP de cinco dígitos, pulsa **Ubicarme** o marca un punto, y selecciona un servicio. Las tarjetas y pines de demostración se filtran automáticamente; los pines muestran el precio ficticio del servicio elegido. Pulsa **Buscar** para centrar los resultados del mapa y llegar directamente a la lista, sin perder los filtros. El resumen indica servicio, ubicación y cantidad. Por ahora solo hay proveedores ficticios: no se importan ni se simulan reservas con negocios reales no registrados.
+
 **Ayuda ahora** muestra mecánicos disponibles, ordenados por distancia en línea recta. Usa **Ubicarme** para solicitar permiso o selecciona un ZIP. Prueba **Llamar** o **Mensaje** y revisa la simulación desde el portal. WhatsApp genera únicamente una vista previa local de un mensaje. Los contactos no reservan turnos. Uno de los perfiles móviles permite consultas fuera de horario.
 
 **Planificar cita** abre el directorio. Selecciona un servicio, entra por una tarjeta o un pin y solicita una hora. El estimador usa el precio base ficticio, separa piezas y mano de obra y ajusta el rango según el tipo de vehículo; no es una cotización. En el portal, acepta o rechaza la solicitud. Vuelve a **Explorar** para ver el estado. Al rechazar, se libera el intervalo salvo otros bloqueos. El portal también permite bloquear horas y pausar al proveedor por el resto de hoy.

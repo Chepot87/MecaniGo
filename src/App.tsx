@@ -84,6 +84,8 @@ export default function App() {
   const [gpsState, setGpsState] = useState('')
   const gpsRequest = useRef(0)
   const [serviceFilter, setServiceFilter] = useState('all')
+  const [searchRequest, setSearchRequest] = useState(0)
+  const resultsRef = useRef<HTMLDivElement>(null)
   const [modeFilter, setModeFilter] = useState('all')
   const [chipAvailToday, setChipAvailToday] = useState(false)
   const [chipAse, setChipAse] = useState(false)
@@ -111,6 +113,7 @@ export default function App() {
   const zipPoint = zipStatus === 'found' ? currentZipLookup.point : null
   const origin = position || zips[zipFilter] || zipPoint || null
   const incompleteZip = zipFilter.length > 0 && zipFilter.length < 5
+  const searchReady = gpsState !== 'search' && (!zipFilter || !!origin)
   const locationLabel = zipFilter && origin
     ? zipFilter
     : gpsState === 'pin'
@@ -119,6 +122,9 @@ export default function App() {
   const nearLocation = es
     ? gpsState === 'pin' ? 'del punto marcado' : 'de ' + locationLabel
     : locationLabel
+  const resultsLocation = origin
+    ? zipFilter ? 'ZIP ' + zipFilter : (es ? 'Cerca ' + nearLocation : 'Near ' + nearLocation)
+    : zipFilter ? 'ZIP ' + zipFilter : 'Winter Haven, FL'
   const busyLabels = es
     ? { booked: 'Reservado', manual: 'Bloqueado', paused: 'En pausa', past: 'Pasó', tooLate: 'No cabe' }
     : { booked: 'Booked', manual: 'Blocked', paused: 'Paused', past: 'Past', tooLate: 'Too late' }
@@ -199,6 +205,20 @@ export default function App() {
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [activeView])
+  useEffect(() => {
+    if (!searchRequest || !resultsRef.current) return
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    resultsRef.current.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' })
+  }, [searchRequest])
+  function runSearch(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!searchReady) return
+    // Filters already update the directory immediately. The explicit action
+    // refits the map and takes the customer directly to the results.
+    setHoveredMechanicId(null)
+    setFiltersOpen(false)
+    setSearchRequest(n => n + 1)
+  }
   function changeZip(value) {
     gpsRequest.current++
     setGpsState('')
@@ -569,7 +589,7 @@ export default function App() {
               </details>
             )}
             <div className="search-tools">
-              <div className="search-box">
+              <form className="search-box" onSubmit={runSearch} aria-label={es ? 'Buscar mecánicos' : 'Find mechanics'}>
                 <label>
                   <MapPin size={17} />
                   <input
@@ -592,6 +612,7 @@ export default function App() {
                   />
                 </label>
                 <button
+                  type="button"
                   onClick={locate}
                   aria-pressed={!!position}
                   disabled={gpsState === 'search'}
@@ -608,7 +629,7 @@ export default function App() {
                         ? 'Ubicarme'
                         : 'Locate me'}
                 </button>
-                <label>
+                <label className="search-service">
                   <Wrench size={16} />
                   <select
                     value={serviceFilter}
@@ -622,7 +643,11 @@ export default function App() {
                     ))}
                   </select>
                 </label>
-              </div>
+                <button className="search-submit" type="submit" disabled={!searchReady}>
+                  <Search size={17} />
+                  {es ? 'Buscar' : 'Search'}
+                </button>
+              </form>
               <div className="switch modes">
                 {([
                   ['all', t.allModes, null],
@@ -697,10 +722,7 @@ export default function App() {
                         : 'downtown'}
               </p>
             </div>
-            <div className="lg:hidden flex items-center justify-between">
-              <span className="text-xs text-slate-600 dark:text-slate-300" role="status">
-                {t.resultsCount(filteredMechanics.length)}
-              </span>
+            <div className="lg:hidden flex items-center justify-end">
               <button
                 className="flex items-center gap-2 font-semibold text-sm text-sky-700 dark:text-cyan-300"
                 aria-expanded={filtersOpen}
@@ -734,14 +756,18 @@ export default function App() {
                 chipHighRating ||
                 chipNear ||
                 chipAvailToday || favoritesOnly) && <button onClick={resetFilters}>{t.reset}</button>}
-              <span
-                role="status"
-                className="hidden lg:inline ml-auto text-xs text-slate-600 dark:text-slate-300"
-              >
+            </div>
+          </section>
+          <div ref={resultsRef} className="results-anchor" data-testid="search-results">
+            <div className="search-results-summary" role="status" aria-atomic="true">
+              <div className="min-w-0">
+                <p className="font-bold text-base" data-testid="map-service-label">{t.services[serviceFilter]}</p>
+                <p className="text-xs text-slate-600 dark:text-slate-300">{resultsLocation}</p>
+              </div>
+              <span className="font-semibold text-sm text-sky-700 dark:text-cyan-300 text-right shrink-0">
                 {t.resultsCount(filteredMechanics.length)}
               </span>
             </div>
-          </section>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
             <div className={(urgent ? 'order-2 ' : '') + 'lg:col-span-5 lg:order-2 lg:sticky lg:top-20'}>
               <WinterHavenMap
@@ -754,6 +780,8 @@ export default function App() {
                 origin={origin}
                 onPick={handleMapPoint}
                 urgent={urgent}
+                searchRequest={searchRequest}
+                serviceLabel={t.services[serviceFilter === 'all' ? 'diagnostics' : serviceFilter]}
               />
               <div className="geo-key">
                 <Truck size={14} />
@@ -983,6 +1011,7 @@ export default function App() {
                 </div>
               )}
             </div>
+          </div>
           </div>
         </main>
       )}

@@ -84,6 +84,8 @@ export default function WinterHavenMap({
   origin,
   onPick,
   urgent,
+  searchRequest,
+  serviceLabel,
 }) {
   const element = useRef(null)
   const [map, setMap] = useState(null)
@@ -201,14 +203,14 @@ export default function WinterHavenMap({
   }
 
   const signature = mechanics
-    .map((m) => m.id)
+    .map((m) => `${m.id}:${m.service}:${m.price}`)
     .sort()
     .join()
   useEffect(() => {
     if (!map) return
     setPicking(false)
     focus()
-  }, [map, signature, origin])
+  }, [map, signature, origin, searchRequest])
 
   useEffect(() => {
     if (!map) return
@@ -278,13 +280,15 @@ export default function WinterHavenMap({
                   <button
                     className="geo-pin"
                     data-active={activeId === m.id}
+                    data-service={m.service}
                     data-offset={pinOffset(m.point)}
                     onMouseEnter={() => onHover(m.id)}
                     onMouseLeave={() => onHover(null)}
                     onFocus={() => onHover(m.id)}
                     onBlur={() => onHover(null)}
                     onClick={() => onSelect(m)}
-                    aria-label={m.name + ' · $' + m.price}
+                    aria-label={m.name + ' · $' + m.price + ' · ' + serviceLabel}
+                    title={serviceLabel + ' · ' + (es ? 'Precio de demo' : 'Demo price')}
                   >
                     <Icon size={14} strokeWidth={2.4} />${m.price}
                     {(urgent || m.avail.today) && <i />}
