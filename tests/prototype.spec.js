@@ -412,10 +412,10 @@ test('v0.4 default distance, fictional cards and coverage', async ({ page }) => 
   expect(distances).toEqual([...distances].sort((a,b) => a-b))
   for (const item of await cards.all()) await expect(item).toContainText('Demo · Ficticio')
   await expect(carlos(page)).toContainText('Atiende 33880 · 33881 · 33884')
-  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', 'https://pitlinks-by-norvak.pages.dev/og-cover.png?v=3')
-  await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute('content', 'https://pitlinks-by-norvak.pages.dev/og-cover.png?v=3')
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', 'https://pitlinks-by-norvak.pages.dev/og-cover.jpg?v=4')
+  await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute('content', 'https://pitlinks-by-norvak.pages.dev/og-cover.jpg?v=4')
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow')
-  const size = await page.evaluate(async () => { const img = new Image(); img.src = '/og-cover.png?v=3'; await img.decode(); return [img.naturalWidth,img.naturalHeight] })
+  const size = await page.evaluate(async () => { const img = new Image(); img.src = '/og-cover.jpg?v=4'; await img.decode(); return [img.naturalWidth,img.naturalHeight] })
   expect(size).toEqual([1200,630])
 })
 
