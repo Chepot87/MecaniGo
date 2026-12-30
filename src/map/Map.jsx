@@ -274,6 +274,7 @@ export default function WinterHavenMap({
           )}
           {!picking &&
             mechanics.map((m) => {
+              const compact = mechanics.length > 6
               const Icon = m.mode === 'shop' ? Wrench : Truck
               return (
                 <MapPin key={m.id} map={map} point={m.point} active={activeId === m.id}>
@@ -281,6 +282,8 @@ export default function WinterHavenMap({
                     className="geo-pin"
                     data-active={activeId === m.id}
                     data-service={m.service}
+                    data-compact={compact}
+                    data-provider-id={m.id}
                     data-offset={pinOffset(m.point)}
                     onMouseEnter={() => onHover(m.id)}
                     onMouseLeave={() => onHover(null)}
@@ -288,9 +291,9 @@ export default function WinterHavenMap({
                     onBlur={() => onHover(null)}
                     onClick={() => onSelect(m)}
                     aria-label={m.name + ' · $' + m.price + ' · ' + serviceLabel}
-                    title={serviceLabel + ' · ' + (es ? 'Precio de demo' : 'Demo price')}
+                    title={m.name + ' · ' + serviceLabel + ' · $' + m.price + ' · ' + (es ? 'Precio de demo' : 'Demo price')}
                   >
-                    <Icon size={14} strokeWidth={2.4} />${m.price}
+                    <Icon size={14} strokeWidth={2.4} /><span className={compact ? 'sr-only' : undefined}>${m.price}</span>
                     {(urgent || m.avail.today) && <i />}
                   </button>
                 </MapPin>

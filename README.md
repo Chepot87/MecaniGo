@@ -1,6 +1,6 @@
 # PitLinks by Norvak
 
-**Norvak Labs · Prototipo 0.5.0 · Winter Haven, Florida**
+**Norvak Labs · Prototipo 0.5.0 · Demo geográfica nacional**
 
 [GitHub público](https://github.com/Chepot87/PitLinks) · [Cloudflare Pages](https://pitlinks-by-norvak.pages.dev) · [Versión original de Kira](https://github.com/Chepot87/PitLinks/tree/6485daec128ee42f29056226ab87abd03d040ea6)
 
@@ -8,7 +8,7 @@ Aplicación bilingüe de demostración. Los perfiles, pines de proveedores, cred
 
 ## Búsqueda geográfica (v0.5.0)
 
-La búsqueda ZIP incluye los 50 estados y Puerto Rico con datos locales (sin API pagada ni backend): U.S. Census Bureau Gazetteer 2024 (ZCTA, dominio público) complementado con GeoNames (CC BY 4.0) para ZIP sin ZCTA como el 00604 de Aguadilla. Detalle y licencias en [DATA_SOURCES.md](DATA_SOURCES.md). La disponibilidad de mecánicos sigue siendo la demo de Winter Haven: los puntos ZIP, GPS y manuales filtran talleres a 25 millas y mecánicos móviles a 15 millas; los tres ZIP de demostración mantienen la cobertura declarada. Se distinguen las zonas sin proveedores de los filtros sin coincidencias. El mapa en línea se puede explorar fuera de Winter Haven, pero la cartografía de respaldo sin Internet solo cubre esa localidad.
+La búsqueda ZIP incluye los 50 estados y Puerto Rico con datos locales (sin API pagada ni backend): U.S. Census Bureau Gazetteer 2024 (ZCTA, dominio público) complementado con GeoNames (CC BY 4.0) para ZIP sin ZCTA como el 00604 de Aguadilla. Detalle y licencias en [DATA_SOURCES.md](DATA_SOURCES.md). El catálogo de demostración incluye 12 perfiles ficticios en Winter Haven (11 cubren 33880). Cualquier otro ZIP válido genera nueve perfiles distintos de forma determinista cerca de su punto de referencia, con servicios, precios, ratings, horarios y direcciones simulados. No representa comercios reales, direcciones verificadas ni límites postales exactos. Los catálogos visitados se guardan localmente para preservar citas y favoritos. GPS y pines filtran el catálogo conocido por distancia (25 mi para talleres y 15 mi para móviles); se muestran hasta 12 resultados, y los ZIP locales mantienen su cobertura declarada. ZIP desconocidos o incompletos no generan comercios. El mapa en línea se puede explorar fuera de Winter Haven, pero la cartografía de respaldo sin Internet solo cubre esa localidad.
 
 ## Mapa de Winter Haven
 
@@ -17,7 +17,7 @@ La vista de calles usa [OpenFreeMap](https://openfreemap.org/) con datos de [Ope
 - **Ubicarme** solicita la ubicación una sola vez al pulsar el botón. **Quitar** borra la referencia.
 - **Marcar punto** permite tocar o desplazar el mapa hasta donde está el vehículo. Confirma con **Usar punto** para sustituir el ZIP o el GPS y ordenar las tarjetas por distancia en línea recta. Puedes cancelar con la X o con Escape.
 - **Ampliar mapa** muestra más espacio para explorar. Usa los botones de zoom o dos dedos para ver las calles. **Centrar resultados** recupera la vista de todos los perfiles filtrados.
-- La demo cubre Winter Haven. Si no hay conexión, el navegador no admite WebGL 2 o el proveedor falla, se muestra un mapa local de menor detalle. Pulsa **Local** para volver a intentar la conexión. Al recuperarse la red la app también reintenta automáticamente.
+- La cartografía offline de la demo cubre Winter Haven. Si no hay conexión, el navegador no admite WebGL 2 o el proveedor falla, se muestra un mapa local de menor detalle. Pulsa **Local** para volver a intentar la conexión. Al recuperarse la red la app también reintenta automáticamente.
 
 ## Recorridos
 
@@ -67,3 +67,5 @@ Para el respaldo, Leaflet dibuja un recorte simplificado de las capas de Polk Co
 - [Cuerpos de agua](https://www2.census.gov/geo/tiger/TIGER2024/AREAWATER/tl_2024_12105_areawater.zip)
 
 Para regenerar el archivo, extrae las dos descargas en una carpeta y ejecuta `python3 scripts/build-map.py /ruta/carpeta` con los módulos de GDAL para Python. No hace falta para ejecutar el prototipo.
+
+En móvil, la navegación Explorar / Portal Mecánico está abajo y el mapa siempre precede a los resultados. Los grupos de más de seis resultados usan marcadores compactos; al filtrar servicios se conservan precios en las fichas y etiquetas de los pines. Los perfiles de 24 horas son simulados y no implican disponibilidad real.
