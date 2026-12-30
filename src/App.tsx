@@ -1,6 +1,7 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react'
+import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react'
 import {
   MapPin,
+  CircleHelp,
   Search,
   Wrench,
   Truck,
@@ -36,6 +37,7 @@ import wordmarkDark from '../brand/wordmark.svg?inline'
 import wordmarkLight from '../brand/wordmark-light.svg?inline'
 import WinterHavenMap from './map/Map'
 import Contact from './Contact'
+import Guide from './Guide'
 import { providers, catalogProviders } from './providers'
 import { loadDemo, saveDemo, seedDemo, type Language, type Appointment, type DemoMessage, type DemoCatalogs } from './demoState'
 import { estimatePrice, type VehicleClass } from './estimate'
@@ -62,6 +64,8 @@ export default function App() {
   const t = TRANSLATIONS[lang]
   const [darkMode, setDarkMode] = useState(initial.darkMode)
   const [activeView, setActiveView] = useState('customer')
+  const [guideOpen, setGuideOpen] = useState(false)
+  const closeGuide = useCallback(() => setGuideOpen(false), [])
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [urgent, setUrgent] = useState(false)
   const [clock, setClock] = useState(() => localClock())
@@ -84,6 +88,7 @@ export default function App() {
   const gpsRequest = useRef(0)
   const [serviceFilter, setServiceFilter] = useState('all')
   const [searchRequest, setSearchRequest] = useState(0)
+  const [homeRequest, setHomeRequest] = useState(0)
   const resultsRef = useRef<HTMLDivElement>(null)
   const [modeFilter, setModeFilter] = useState('all')
   const [chipAvailToday, setChipAvailToday] = useState(false)
@@ -214,7 +219,7 @@ export default function App() {
 
   useEffect(() => {
     window.scrollTo(0, 0)
-  }, [activeView])
+  }, [activeView, homeRequest])
   useEffect(() => {
     if (!searchRequest || !resultsRef.current) return
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -295,6 +300,22 @@ export default function App() {
     setChipAse(false)
     setChipHighRating(false)
     setFavoritesOnly(false)
+  }
+
+  // The brand is a safe way back to Explore, not a demo-data reset.
+  // Remount the map to also leave pin-picking, expanded and panned views.
+  function goHome() {
+    setGuideOpen(false)
+    resetFilters()
+    setZipLookup(null)
+    setFiltersOpen(false)
+    setUrgent(false)
+    setHoveredMechanicId(null)
+    setSelectedId(null)
+    setContact(null)
+    setReceipt(null)
+    setActiveView('customer')
+    setHomeRequest(n => n + 1)
   }
 
   const all = mechanics.map((m) => {
@@ -412,12 +433,14 @@ export default function App() {
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           {/* Brand — official vector assets; inlined for the portable demo. */}
-          <div className="flex items-center gap-2 shrink-0" data-testid="pitlinks-brand">
-            <div className="w-9 h-9 shrink-0 rounded-xl bg-[#101112] flex items-center justify-center border border-white/10">
+          <button type="button" onClick={goHome} aria-label={es ? 'PitLinks by Norvak — Inicio' : 'PitLinks by Norvak — Home'}
+            title={es ? 'Volver al inicio' : 'Back to home'}
+            className="flex items-center gap-2 shrink-0 text-left rounded-lg" data-testid="pitlinks-brand">
+            <span className="w-9 h-9 shrink-0 rounded-xl bg-[#101112] flex items-center justify-center border border-white/10">
               <img src={brandMark} alt="" aria-hidden="true" className="w-7 h-7" data-testid="brand-mark" />
-            </div>
-            <div className="leading-tight">
-              <div className="flex items-center gap-2">
+            </span>
+            <span className="leading-tight">
+              <span className="flex items-center gap-2">
                 <img
                   src={darkMode ? wordmarkLight : wordmarkDark}
                   alt="PitLinks by Norvak"
@@ -433,12 +456,12 @@ export default function App() {
                 >
                   <Sparkles className="w-2.5 h-2.5" /> {t.brandSub}
                 </span>
-              </div>
-              <p className={`lg:hidden text-[10px] whitespace-nowrap ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+              </span>
+              <span className={`block lg:hidden text-[10px] whitespace-nowrap ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
                 {t.brandSub}
-              </p>
-            </div>
-          </div>
+              </span>
+            </span>
+          </button>
 
           {/* View Switcher */}
           <div
@@ -481,8 +504,14 @@ export default function App() {
             </button>
           </div>
 
-          {/* Right Controls: Language & Theme */}
-          <div className="flex items-center gap-2">
+          {/* Right Controls: Guide, Language & Theme */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button type="button" onClick={() => setGuideOpen(true)}
+              className={`flex items-center justify-center gap-1 rounded-xl border h-9 px-2 text-xs font-semibold transition ${darkMode ? 'bg-[#161B22] border-slate-700 text-slate-200 hover:border-cyan-400' : 'bg-white border-slate-200 text-slate-700 hover:border-sky-400'}`}
+              aria-label={es ? 'Guía de PitLinks' : 'PitLinks guide'} aria-haspopup="dialog" title={es ? 'Guía de PitLinks' : 'PitLinks guide'} data-testid="guide-toggle">
+              <CircleHelp className="w-4 h-4 text-sky-500" />
+              <span className="hidden min-[370px]:inline">{es ? 'Guía' : 'Help'}</span>
+            </button>
             <button
               onClick={() => setLang(lang === 'es' ? 'en' : 'es')}
               className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition ${
@@ -787,6 +816,7 @@ export default function App() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
             <div className={'lg:col-span-5 lg:order-2 lg:sticky lg:top-20'}>
               <WinterHavenMap
+                key={homeRequest}
                 mechanics={filteredMechanics}
                 activeId={hoveredMechanicId}
                 onHover={setHoveredMechanicId}
@@ -1712,6 +1742,8 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {guideOpen && <Guide lang={lang} onClose={closeGuide} onStart={goHome} />}
 
       {/* ================================================================= */}
       {/* FOOTER WITH LEGAL NOTICE                                          */}

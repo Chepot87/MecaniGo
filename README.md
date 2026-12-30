@@ -69,3 +69,5 @@ Para el respaldo, Leaflet dibuja un recorte simplificado de las capas de Polk Co
 Para regenerar el archivo, extrae las dos descargas en una carpeta y ejecuta `python3 scripts/build-map.py /ruta/carpeta` con los módulos de GDAL para Python. No hace falta para ejecutar el prototipo.
 
 En móvil, la navegación Explorar / Portal Mecánico está abajo y el mapa siempre precede a los resultados. Los grupos de más de seis resultados usan marcadores compactos; al filtrar servicios se conservan precios en las fichas y etiquetas de los pines. Los perfiles de 24 horas son simulados y no implican disponibilidad real.
+
+**Inicio y guía:** toca el logo PitLinks para volver a Explorar, limpiar filtros y recuperar el mapa inicial. Las citas, los favoritos, el idioma y el tema se conservan. El botón Guía / Help abre un recorrido bilingüe de cinco pasos; puedes cerrarlo sin perder la búsqueda actual o empezar desde Inicio al terminar.
