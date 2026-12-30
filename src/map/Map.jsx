@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 import 'leaflet/dist/leaflet.css'
 import geography from './winter-haven.json'
-import { CENTER, inArea, inMapCoverage } from '../location.js'
+import { CENTER, MAP_BOUNDS, inArea, inMapCoverage } from '../location.js'
 import { useStreetMap } from './useStreetMap'
 
 const localBounds = [
@@ -27,13 +27,6 @@ const onlineBounds = [
   [27.65, -82.12],
   [28.4, -81.33],
 ]
-// 50 states + Puerto Rico (incl. AK/HI). Map coverage is national even
-// though mechanic availability starts in Winter Haven.
-const wideBounds = [
-  [17, -172],
-  [72, -52],
-]
-
 // Labels for the Census extract. Keep the smaller labels for close zooms.
 const labels = [
   ['Winter Haven', 28.021, -81.731, 11, 'town'],
@@ -103,6 +96,10 @@ export default function WinterHavenMap({
   const [zoom, setZoom] = useState(12.4)
   const es = lang === 'es'
   const wide = !!origin && !inArea(origin)
+  // Manual selection must be able to reach other regions even when the
+  // current results are in Winter Haven. ZIP data and provider coverage are
+  // independent of the online map's global extent.
+  const browsingWide = wide || picking
   const focus = () => {
     if (!map) return
     if (wide && mechanics.length === 0) {
@@ -166,15 +163,15 @@ export default function WinterHavenMap({
       const size = map.getSize()
       const ratio = Math.max(size.x / 0.245, size.y / 0.225)
       const minLocalZoom = Math.ceil(Math.log2((ratio * 360) / 256) * 10) / 10
-      map.setMinZoom(wide ? 4 : online ? 10.5 : Math.max(11.6, minLocalZoom))
+      map.setMinZoom(browsingWide ? 2 : online ? 10.5 : Math.max(11.6, minLocalZoom))
     }
     resize()
     map.setMaxZoom(online ? 19 : 15.5)
-    map.setMaxBounds(wide ? wideBounds : online ? onlineBounds : localBounds)
+    map.setMaxBounds(browsingWide ? MAP_BOUNDS : online ? onlineBounds : localBounds)
     const observer = new ResizeObserver(resize)
     observer.observe(element.current)
     return () => observer.disconnect()
-  }, [map, online, wide])
+  }, [map, online, browsingWide])
 
   useEffect(() => {
     if (!map || !picking) return
@@ -390,6 +387,13 @@ export default function WinterHavenMap({
           status === 'local' ? 'Leaflet · U.S. Census TIGER/Line 2024' : es ? 'Cargando mapa' : 'Loading map'
         )}
       </div>
+      {status === 'local' && browsingWide && (
+        <p role="status" className="absolute z-[799] left-3 right-14 bottom-6 rounded-lg bg-white/95 dark:bg-slate-900/95 px-3 py-2 text-xs text-slate-700 dark:text-slate-200 shadow-sm pointer-events-none">
+          {es
+            ? 'El mapa de calles sin conexión solo incluye Winter Haven. Puedes elegir un punto, pero necesitas Internet para ver otras calles.'
+            : 'The offline street map only includes Winter Haven. You can choose a point, but you need Internet to see other streets.'}
+        </p>
+      )}
     </div>
   )
 }

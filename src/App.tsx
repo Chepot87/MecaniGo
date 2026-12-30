@@ -40,7 +40,7 @@ import { providers } from './providers'
 import { loadDemo, saveDemo, seedDemo, type Language, type Appointment, type DemoMessage } from './demoState'
 import { estimatePrice, type VehicleClass } from './estimate'
 import { TRANSLATIONS } from './translations'
-import { CENTER, SERVICE_RADIUS_MI, miles, zips } from './location'
+import { CENTER, inMapCoverage, matchesSearchArea, miles, zips } from './location'
 import { lookupZip } from './zipData'
 import {
   TIME_SLOTS,
@@ -77,8 +77,9 @@ export default function App() {
   const [vehicleClass, setVehicleClass] = useState<VehicleClass>('compact')
   const state = { appointments, manual, clock }
   const [zipFilter, setZipFilter] = useState('')
-  const [zipPoint, setZipPoint] = useState<[number, number] | null>(null)
-  const [zipStatus, setZipStatus] = useState('')
+  const [zipLookup, setZipLookup] = useState<{
+    zip: string; status: 'loading' | 'found' | 'missing' | 'error'; point: [number, number] | null
+  } | null>(null)
   const [position, setPosition] = useState<[number, number] | null>(null)
   const [gpsState, setGpsState] = useState('')
   const gpsRequest = useRef(0)
@@ -103,7 +104,21 @@ export default function App() {
   const [contact, setContact] = useState<{id: string; channel: string} | null>(null)
   const [inbox, setInbox] = useState<DemoMessage[]>(initial.inbox)
   const extraCount = [chipAvailToday, chipAse, chipHighRating, chipNear, favoritesOnly].filter(Boolean).length
+  const needsZipLookup = zipFilter.length === 5 && !zips[zipFilter]
+  // A slow ZIP response must never become the position for a different ZIP.
+  const currentZipLookup = zipLookup?.zip === zipFilter ? zipLookup : null
+  const zipStatus = needsZipLookup ? currentZipLookup?.status || 'loading' : ''
+  const zipPoint = zipStatus === 'found' ? currentZipLookup.point : null
   const origin = position || zips[zipFilter] || zipPoint || null
+  const incompleteZip = zipFilter.length > 0 && zipFilter.length < 5
+  const locationLabel = zipFilter && origin
+    ? zipFilter
+    : gpsState === 'pin'
+      ? es ? 'el punto marcado' : 'your pin'
+      : es ? 'tu ubicación' : 'your location'
+  const nearLocation = es
+    ? gpsState === 'pin' ? 'del punto marcado' : 'de ' + locationLabel
+    : locationLabel
   const busyLabels = es
     ? { booked: 'Reservado', manual: 'Bloqueado', paused: 'En pausa', past: 'Pasó', tooLate: 'No cabe' }
     : { booked: 'Booked', manual: 'Blocked', paused: 'Paused', past: 'Past', tooLate: 'Too late' }
@@ -191,28 +206,26 @@ export default function App() {
     setZipFilter(value.replace(/\D/g, '').slice(0, 5))
   }
   useEffect(() => {
-    if (zipFilter.length !== 5 || zips[zipFilter]) {
-      setZipPoint(null)
-      setZipStatus('')
-      return
-    }
+    if (!needsZipLookup) return
     let live = true
-    setZipStatus('loading')
+    setZipLookup({ zip: zipFilter, status: 'loading', point: null })
     lookupZip(zipFilter)
       .then((point) => {
         if (!live) return
-        setZipPoint(point as [number, number] | null)
-        setZipStatus(point ? 'found' : 'missing')
+        if (point?.length === 2 && inMapCoverage(point as [number, number])) {
+          setZipLookup({ zip: zipFilter, status: 'found', point: point as [number, number] })
+        } else {
+          setZipLookup({ zip: zipFilter, status: 'missing', point: null })
+        }
       })
       .catch(() => {
         if (!live) return
-        setZipPoint(null)
-        setZipStatus('error')
+        setZipLookup({ zip: zipFilter, status: 'error', point: null })
       })
     return () => {
       live = false
     }
-  }, [zipFilter])
+  }, [zipFilter, needsZipLookup])
   function handleMapPoint(point) {
     gpsRequest.current++
     setZipFilter('')
@@ -234,6 +247,7 @@ export default function App() {
       ({ coords }) => {
         if (id !== gpsRequest.current) return
         const point: [number, number] = [coords.latitude, coords.longitude]
+        if (!inMapCoverage(point)) return fail()
         setZipFilter('')
         setPosition(point)
         setGpsState('')
@@ -267,13 +281,10 @@ export default function App() {
       isOnline: m.pauseDate !== clock.today,
     }
   })
-  const filteredMechanics = all.filter((m) => {
+  const nearbyMechanics = all.filter(m => matchesSearchArea(m, zipFilter, origin))
+  const noMechanicsNear = !!origin && nearbyMechanics.length === 0
+  const filteredMechanics = nearbyMechanics.filter((m) => {
     if (favoritesOnly && !favorites.includes(m.id)) return false
-    if (zipFilter.length === 5 && !zips[zipFilter]) {
-      // Geographic search: map covers the US + PR, availability does not.
-      if (!origin || m.dist > SERVICE_RADIUS_MI) return false
-    } else if (zipFilter && !(m.coverage || [m.zip]).some((z) => z.startsWith(zipFilter))) return false
-    if (position && m.mode === 'mobile' && m.dist > 15) return false
     if (serviceFilter !== 'all' && m.service !== serviceFilter) return false
     if (modeFilter !== 'all' && m.mode !== modeFilter) return false
     if (urgent ? !m.avail.now : chipAvailToday && !m.avail.today) return false
@@ -508,11 +519,13 @@ export default function App() {
           <section className="mb-4 space-y-3">
             <div className="flex gap-3 flex-col sm:flex-row sm:items-center sm:justify-between">
               <h1 className="font-bold text-xl lg:text-2xl tracking-tight">
-                {zipFilter.length === 5 && zipStatus === 'found'
+                {origin
                   ? es
-                    ? `Mecánicos cerca de ${zipFilter}`
-                    : `Mechanics near ${zipFilter}`
-                  : t.searchTitle}
+                    ? `Mecánicos cerca ${nearLocation}`
+                    : `Mechanics near ${nearLocation}`
+                  : zipFilter
+                    ? (es ? 'Busca mecánicos' : 'Find mechanics')
+                    : t.searchTitle}
               </h1>
               <div className="switch" aria-label={es ? 'Tipo de búsqueda' : 'Search type'}>
                 <button
@@ -629,6 +642,16 @@ export default function App() {
                   : 'Location unavailable. Choose a ZIP.'}
               </p>
             )}
+            {incompleteZip && (
+              <p role="status" className="text-sm">
+                {es ? 'Escribe los 5 dígitos del ZIP.' : 'Enter all 5 ZIP digits.'}
+              </p>
+            )}
+            {zipStatus === 'loading' && (
+              <p role="status" className="text-sm">
+                {es ? 'Buscando ZIP…' : 'Looking up ZIP…'}
+              </p>
+            )}
             {zipStatus === 'missing' && (
               <p role="status" className="text-sm">
                 {es
@@ -656,7 +679,7 @@ export default function App() {
                 ))}
               </div>
               <p className="text-xs text-slate-600 dark:text-slate-300">
-                {es ? 'Distancia directa desde ' : 'Straight-line miles from '}
+                {(origin || !zipFilter) && (es ? 'Distancia directa desde ' : 'Straight-line miles from ')}
                 {gpsState === 'pin'
                   ? es
                     ? 'el punto marcado'
@@ -667,7 +690,9 @@ export default function App() {
                       : 'your location'
                     : origin && zipFilter
                       ? 'ZIP ' + zipFilter
-                      : es
+                      : zipFilter
+                        ? ''
+                        : es
                         ? 'el centro'
                         : 'downtown'}
               </p>
@@ -929,17 +954,21 @@ export default function App() {
                 >
                   <Search className="w-8 h-8 mx-auto mb-2 opacity-50" />
                   <p className="text-sm font-medium">
-                    {urgent
+                    {noMechanicsNear
+                      ? es
+                        ? `Todavía no hay mecánicos en PitLinks cerca ${nearLocation}. El mapa cubre tu zona; la disponibilidad empieza en Winter Haven, FL.`
+                        : `No PitLinks mechanics near ${nearLocation} yet. The map covers your area; availability starts in Winter Haven, FL.`
+                      : zipFilter && !origin
+                        ? es
+                          ? 'Selecciona un ZIP válido, usa tu ubicación o marca un punto.'
+                          : 'Choose a valid ZIP, use your location, or drop a pin.'
+                        : urgent
                       ? es
                         ? 'No hay mecánicos disponibles ahora con esos filtros.'
                         : 'Nobody is available now with those filters.'
-                      : origin
-                        ? es
-                          ? `Todavía no hay mecánicos en PitLinks cerca de ${zipFilter || 'tu ubicación'}. El mapa cubre tu zona; la disponibilidad empieza en Winter Haven, FL.`
-                          : `No PitLinks mechanics near ${zipFilter || 'your location'} yet. The map covers your area; availability starts in Winter Haven, FL.`
                         : es
-                          ? 'Sin resultados. Prueba otro servicio o elige un ZIP de la demo.'
-                          : 'No matches. Try a different service or a demo ZIP.'}
+                          ? 'Sin resultados con esos filtros. Prueba otro servicio o ajusta los filtros.'
+                          : 'No matches for those filters. Try a different service or adjust your filters.'}
                   </p>
                   <div className="mt-4 flex flex-wrap gap-2 justify-center">
                     <button className="primary secondary" onClick={resetFilters}>

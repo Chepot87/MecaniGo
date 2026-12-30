@@ -8,7 +8,7 @@ Aplicación bilingüe de demostración. Los perfiles, pines de proveedores, cred
 
 ## Búsqueda geográfica (v0.5.0)
 
-El mapa y la búsqueda ZIP cubren los 50 estados y Puerto Rico con datos locales (sin API pagada ni backend): U.S. Census Bureau Gazetteer 2024 (ZCTA, dominio público) complementado con GeoNames (CC BY 4.0) para ZIP sin ZCTA como el 00604 de Aguadilla. Detalle y licencias en [DATA_SOURCES.md](DATA_SOURCES.md). La disponibilidad de mecánicos sigue siendo la demo de Winter Haven: fuera de un radio de 25 millas la app lo dice en ambos idiomas en vez de inventar proveedores. GPS y pin manual funcionan fuera de Winter Haven.
+La búsqueda ZIP incluye los 50 estados y Puerto Rico con datos locales (sin API pagada ni backend): U.S. Census Bureau Gazetteer 2024 (ZCTA, dominio público) complementado con GeoNames (CC BY 4.0) para ZIP sin ZCTA como el 00604 de Aguadilla. Detalle y licencias en [DATA_SOURCES.md](DATA_SOURCES.md). La disponibilidad de mecánicos sigue siendo la demo de Winter Haven: los puntos ZIP, GPS y manuales filtran talleres a 25 millas y mecánicos móviles a 15 millas; los tres ZIP de demostración mantienen la cobertura declarada. Se distinguen las zonas sin proveedores de los filtros sin coincidencias. El mapa en línea se puede explorar fuera de Winter Haven, pero la cartografía de respaldo sin Internet solo cubre esa localidad.
 
 ## Mapa de Winter Haven
 
@@ -34,7 +34,7 @@ npm ci
 npm run dev
 ```
 
-Para generar la demo portátil, ejecuta `npm run demo` y abre `dist/Norvak-Auto-v0.4.0.html` en el navegador. El archivo incluye la app y el mapa local. El detalle de calles en línea requiere Internet y WebGL 2. Si el navegador restringe la ubicación al abrir el archivo, usa **Marcar punto** o un ZIP. En la web prueba el GPS desde HTTPS o localhost.
+Para generar la demo portátil, ejecuta `npm run demo` y abre `dist/Norvak-Auto-v0.5.0.html` en el navegador. El archivo incluye la app y el mapa local. El detalle de calles en línea requiere Internet y WebGL 2. Al abrir con file://, el navegador puede bloquear la carga de los archivos ZIP nacionales; los tres ZIP de demostración funcionan sin esa carga. En la web prueba el GPS desde HTTPS o localhost.
 
 Para reproducir las pruebas de interfaz
 
@@ -50,7 +50,7 @@ Playwright compila con Vite y prueba Chromium en dos tamaños de pantalla. Puede
 - `src/App.tsx` mantiene el estado compartido de la sesión. `src/Contact.jsx` simula contactos sin enviar datos. Los perfiles y textos se encuentran en `src/providers.js` y `src/translations.js`.
 - `src/schedule.js` calcula siete fechas en la zona America/New_York. El prototipo supone un recurso por proveedor, inicios a las horas indicadas entre las 8 a. m. y las 5:30 p. m., cierre de agenda a las 7 p. m. y 30 minutos adicionales por servicio móvil. Las duraciones son ejemplos, no estimaciones comerciales.
 - Las solicitudes pendientes y aceptadas ocupan el intervalo completo. El calendario no permite inicios pasados. Se recalcula la disponibilidad antes de solicitar. Los cambios de estado del portal son controles de demostración.
-- `src/location.js` incluye puntos de referencia aproximados para los ZIP 33880, 33881 y 33884. La búsqueda por ZIP usa las zonas declaradas de cada proveedor. La búsqueda GPS calcula distancias locales con un radio móvil de prueba de 15 millas. La ubicación se solicita solo cuando se pulsa el botón y la app la procesa en memoria. No hay geocodificación, rutas ni tiempos de viaje reales.
+- `src/location.js` incluye puntos de referencia aproximados para los ZIP 33880, 33881 y 33884 y las reglas de distancia para las otras búsquedas. La ubicación se solicita solo cuando se pulsa el botón y la app la procesa en memoria. La búsqueda ZIP devuelve coordenadas aproximadas de los datos locales, no una dirección exacta; no hay rutas ni tiempos de viaje reales.
 - No hay cuentas ni sincronización entre dispositivos. La prevención de solapamientos solo funciona dentro de una sesión. Antes de aceptar reservas reales se necesitan acceso por rol, validación de proveedores y control transaccional en el servidor.
 
 ## Cartografía y ubicación
